@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Hud.class)
 abstract class PerformanceOverlayMixin {
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
-	private void cadence$overlay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+	private void cadence$overlay(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (!PerformanceOverlay.on()) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (((Hud) (Object) this).isHidden() || mc.getDebugOverlay().showDebugScreen()) return;

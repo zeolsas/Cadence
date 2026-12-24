@@ -7,7 +7,7 @@ import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.device.GpuDevice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
@@ -295,7 +295,7 @@ public final class ShaderRuntime implements AutoCloseable {
         minecraft
             .getTextureManager()
             .getTexture(TextureAtlas.LOCATION_BLOCKS)
-            .getTextureView()
+            .textureView()
             .texture();
     var main = minecraft.gameRenderer.mainRenderTarget();
     var chunks = minecraft.levelRenderer.sectionRenderDispatcher();
@@ -703,8 +703,8 @@ public final class ShaderRuntime implements AutoCloseable {
   }
 
   public boolean intercept(RenderPassDescriptor descriptor) {
-    if (!active || raw || descriptor.colorAttachments().isEmpty()) return false;
-    var first = descriptor.colorAttachments().getFirst();
+    if (!active || raw || dev.cadence.metal.backend.PassLayout.colorAttachments(descriptor).isEmpty()) return false;
+    var first = dev.cadence.metal.backend.PassLayout.colorAttachments(descriptor).getFirst();
     return first != null
         && first.textureView().texture()
             == Minecraft.getInstance().gameRenderer.mainRenderTarget().getColorTexture();
@@ -1110,7 +1110,7 @@ public final class ShaderRuntime implements AutoCloseable {
     prepareFeedback(pipeline);
     RenderPassDescriptor descriptor =
         pipeline.source().name().equals("final")
-            ? RenderPassDescriptor.builder(() -> "Shader pack final")
+            ? dev.cadence.metal.backend.PassLayout.builder(() -> "Shader pack final")
                 .withColorAttachment(
                     scaledOutputView != null
                         ? scaledOutputView
@@ -1166,9 +1166,9 @@ public final class ShaderRuntime implements AutoCloseable {
     var sampled = sceneSamplers[shadowPass ? 1 : 0];
     if (sampled.isEmpty()) return;
     java.util.Set<GpuTexture> attached = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
-    for (var attachment : descriptor.colorAttachments())
+    for (var attachment : dev.cadence.metal.backend.PassLayout.colorAttachments(descriptor))
       if (attachment != null) attached.add(attachment.textureView().texture());
-    if (descriptor.depthAttachment() != null) attached.add(descriptor.depthAttachment().textureView().texture());
+    if (dev.cadence.metal.backend.PassLayout.depthAttachment(descriptor) != null) attached.add(dev.cadence.metal.backend.PassLayout.depthAttachment(descriptor).textureView().texture());
     for (var sampler : sampled) {
       PackTexture target =
           switch (sampler.kind()) {

@@ -22,6 +22,6 @@ public abstract class ShaderCommandEncoderMixin {
       RenderPassDescriptor descriptor, CallbackInfoReturnable<RenderPass> cir) {
     ShaderRuntime runtime = ShaderRuntime.get();
     if (runtime != null && runtime.intercept(descriptor))
-      cir.setReturnValue(new ShaderRenderPass(runtime));
+      cir.setReturnValue(new ShaderRenderPass(runtime, descriptor.layout()));
   }
 }

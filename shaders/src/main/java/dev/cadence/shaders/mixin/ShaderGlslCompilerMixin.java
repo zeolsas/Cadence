@@ -4,10 +4,10 @@ package dev.cadence.shaders.mixin;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.frontend.shaders.GlslCompiler;
+import com.mojang.blaze3d.pipeline.GlslCompiler;
 import dev.cadence.shaders.compile.ShadercFragmentOptimization;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
-import com.mojang.renderpearl.backend.api.SpvModule;
+import com.mojang.blaze3d.pipeline.ShaderSource;
+import com.mojang.renderpearl.api.pipeline.SpvModule;
 import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
 import dev.cadence.shaders.compile.SpirvCache;
 import net.minecraft.client.renderer.ShaderDefines;
@@ -25,7 +25,7 @@ public abstract class ShaderGlslCompilerMixin {
           @At(
               value = "INVOKE",
               target =
-                  "Lcom/mojang/renderpearl/frontend/shaders/GlslCompiler;createBaseShaderOptions()J"))
+                  "Lcom/mojang/blaze3d/pipeline/GlslCompiler;createBaseShaderOptions(Lcom/mojang/renderpearl/api/device/DeviceInfo;)J"))
   private long shaders$fragmentOptimization(
       long options,
       @Local(argsOnly = true, ordinal = 0) String name,
@@ -36,18 +36,18 @@ public abstract class ShaderGlslCompilerMixin {
   /** Cadence: a shader pack program's SPIR-V from the disk cache when this exact compile was done before (SpirvCache). */
   @Inject(method = "compileToSpv", at = @At("HEAD"), cancellable = true)
   private void shaders$cachedSpv(
-      String name, String source, ShaderType type, ShaderDefines defines, ShaderSource includes,
-      CallbackInfoReturnable<SpvModule> cir) {
+      String name, String source, ShaderType type, ShaderDefines defines, ShaderSource includes, com.mojang.renderpearl.api.device.DeviceInfo device,
+      CallbackInfoReturnable<java.nio.ByteBuffer> cir) {
     if (!SpirvCache.applies(name)) return;
     var cached = SpirvCache.read(SpirvCache.key(name, source, type, defines.asSourceDirectives()));
-    if (cached != null) cir.setReturnValue(new SPIRVModule(cached, type));
+    if (cached != null) cir.setReturnValue(cached);
   }
 
   @Inject(method = "compileToSpv", at = @At("RETURN"))
   private void shaders$storeSpv(
-      String name, String source, ShaderType type, ShaderDefines defines, ShaderSource includes,
-      CallbackInfoReturnable<SpvModule> cir) {
+      String name, String source, ShaderType type, ShaderDefines defines, ShaderSource includes, com.mojang.renderpearl.api.device.DeviceInfo device,
+      CallbackInfoReturnable<java.nio.ByteBuffer> cir) {
     if (!SpirvCache.applies(name) || cir.getReturnValue() == null) return;
-    SpirvCache.write(SpirvCache.key(name, source, type, defines.asSourceDirectives()), cir.getReturnValue().spv());
+    SpirvCache.write(SpirvCache.key(name, source, type, defines.asSourceDirectives()), cir.getReturnValue());
   }
 }

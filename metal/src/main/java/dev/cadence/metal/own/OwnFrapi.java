@@ -77,6 +77,6 @@ final class OwnFrapi implements OwnApi.Mesher {
 		}
 		VertexConsumer sink = this.translucentSink;
 		if (sink == null) sink = this.translucentSink = this.translucent.get();
-		quad.buffer(OverlayTexture.NO_OVERLAY, sink);
+		quad.buffer(OverlayTexture.NO_OVERLAY, new com.mojang.blaze3d.vertex.PoseStack().last(), sink);
 	}
 }

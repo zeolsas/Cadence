@@ -57,9 +57,9 @@ public abstract class LevelRendererShaderMixin {
 
   @Inject(method = "executeClassicTransparency", at = @At("HEAD"))
   private void shaders$deferredBeforeTranslucents(
-      ChunkSectionsToRender chunks,
+      ChunkSectionsToRender chunks, ChunkSectionsToRender.ImprovedFogTextures fog,
       FeatureRenderDispatcher.PreparedFrame features,
-      RenderPass pass,
+      RenderPass pass, boolean mask,
       CallbackInfo callback) {
     if (ShaderRuntime.isRendering()) ShaderRuntime.get().beforeTranslucents();
   }

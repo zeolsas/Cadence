@@ -37,7 +37,7 @@ abstract class TextBidiMixin {
 		if (text.visit(s -> {
 			for (int i = 0, n = s.length(); i < n; i++) if (s.charAt(i) >= 0x0590) return CADENCE_STOP;
 			return Optional.empty();
-		}).isPresent()) return;
+		}, Boolean.FALSE).isPresent()) return;
 		SubStringSource source = SubStringSource.create(text, c -> c, s -> s);
 		int length = source.getPlainText().length();
 		FormattedCharSequence fast = FormattedCharSequence.composite(length == 0 ? List.of() : source.substring(0, length, false));
@@ -57,7 +57,7 @@ abstract class TextBidiMixin {
 		List<Object> a = new ArrayList<>(), b = new ArrayList<>();
 		fast.accept((i, style, cp) -> { a.add(style); a.add(cp); return true; });
 		vanilla.accept((i, style, cp) -> { b.add(style); b.add(cp); return true; });
-		if (!a.equals(b) && cadence$mismatches++ < 5) System.out.println("cadence-cpu: textBidi MISMATCH for \"" + text.getString() + "\"");
+		if (!a.equals(b) && cadence$mismatches++ < 5) System.out.println("cadence-cpu: textBidi MISMATCH for \"" + text.getString(Integer.MAX_VALUE) + "\"");
 		if (++cadence$verified % 100000 == 0 || cadence$verified == 1000)
 			System.out.println("cadence-cpu: textBidi verified " + cadence$verified + " texts, " + cadence$mismatches + " mismatches");
 	}

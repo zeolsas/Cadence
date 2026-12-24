@@ -3,6 +3,8 @@ package dev.cadence.shaders.runtime;
 
 import com.mojang.renderpearl.api.device.GpuDevice;
 import com.mojang.renderpearl.api.pipeline.*;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.frontend.FrontendGpuDevice;
 import dev.cadence.metal.backend.MetalPipelineMath;
 import dev.cadence.metal.backend.MetalPipelineResources;
@@ -194,12 +196,13 @@ public record PackPipeline(
                 || original.getColorTargetStates().getFirst() == null
             ? Optional.<BlendFunction>empty()
             : original.getColorTargetStates().getFirst().blendFunction();
+    var layout = dev.cadence.metal.backend.PassLayout.builder(() -> "Shader pack");
     Map<Integer, ColorTargetState> targetStates = new java.util.TreeMap<>();
     Optional<BlendFunction> builderBlend = null;
     boolean mixedBlend = false;
     for (int slot = 0; slot < translated.drawBuffers().size(); slot++) {
       int target = translated.drawBuffers().get(slot);
-      if (target < 0 || shadow && !targets.shadowColorAttached(target, slot)) builder.withUnusedColorTargetState(slot);
+      if (target < 0 || shadow && !targets.shadowColorAttached(target, slot)) { builder.withUnusedColorTargetState(slot); layout.withUnusedColorAttachment(); }
       else {
         var format =
             finalPass
@@ -214,8 +217,8 @@ public record PackPipeline(
             new ColorTargetState(
                 // Cadence: blend.<program>[.<buffer>] from shaders.properties (PackBlend)
                 finalPass || integer ? Optional.empty() : PackBlend.resolve(source.name(), target, shadow, fullscreen ? Optional.empty() : blend),
-                format,
                 ColorTargetState.WRITE_ALL);
+        layout.color(format);
         targetStates.put(slot, state);
         if (state.blendFunction().isPresent()) {
           if (builderBlend == null) builderBlend = state.blendFunction();
@@ -230,11 +233,12 @@ public record PackPipeline(
       builder.withColorTargetState(
           e.getKey(),
           mixedBlend && state.blendFunction().isPresent()
-              ? new ColorTargetState(builderBlend, state.format(), ColorTargetState.WRITE_ALL)
+              ? new ColorTargetState(builderBlend, ColorTargetState.WRITE_ALL)
               : state);
     }
     boolean depth = original != null && original.getDepthStencilState() != null;
     if (depth) {
+      layout.depth(com.mojang.renderpearl.api.GpuFormat.D32_FLOAT);
       DepthStencilState state = original.getDepthStencilState();
       CompareOp compare =
           switch (state.depthTest()) {
@@ -296,7 +300,7 @@ public record PackPipeline(
             dev.cadence.metal.backend.MetalStorage.open(
                 runtime == null || translated.storage().isEmpty() ? List.of() : runtime.storageSlots(translated))) {
       compiled =
-          device.compilePipeline(description, shaderSource, Runnable::run).join().finishCompile();
+          com.mojang.blaze3d.systems.RenderSystem.getPipelineBuilder().compilePipeline(description, layout.subpass(), shaderSource, Runnable::run).join().finishCompile();
     } catch (Exception e) {
       if (e instanceof RuntimeException r) throw r;
       throw new IllegalStateException(e);
@@ -330,7 +334,7 @@ public record PackPipeline(
     // shaders never read it. Unknown backends also retain all dependencies. Otherwise use the
     // backend's immutable activity facts to avoid preparing/binding unused pack textures.
     var activeResources =
-        FrontendGpuDevice.STRICT_VALIDATION
+        Boolean.getBoolean("cadence.strictValidation")
             ? Optional.<java.util.Set<String>>empty()
             : MetalPipelineResources.activeResourceNames(compiled);
     var samplerBindings =

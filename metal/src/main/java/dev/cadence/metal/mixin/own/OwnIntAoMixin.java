@@ -33,9 +33,9 @@ abstract class OwnIntAoMixin {
 		this.cadence$split = OwnMaterials.ON && OwnMaterials.compiling();
 		if (!this.cadence$split) return;
 		for (int v = 0; v < 4; v++) {
-			int c = this.quadInstance.getColor(v);
+			int c = net.minecraft.util.ARGB.gray(this.quadInstance.getBrightness(v) / 255f);
 			this.cadence$ao[v] = c >>> 8 & 0xFF;  // the grey's green channel (r = g = b)
-			this.quadInstance.setColor(v, -1);
+			this.quadInstance.setBrightness(v, (short)255);
 		}
 	}
 
@@ -43,6 +43,6 @@ abstract class OwnIntAoMixin {
 		target = "Lnet/minecraft/client/renderer/block/BlockQuadOutput;put(FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;Lcom/mojang/blaze3d/vertex/QuadInstance;)V"))
 	private void cadence$aoIn(CallbackInfo ci) {
 		if (!this.cadence$split) return;
-		for (int v = 0; v < 4; v++) this.quadInstance.setColor(v, this.quadInstance.getColor(v) & 0x00FFFFFF | this.cadence$ao[v] << 24);
+		for (int v = 0; v < 4; v++) this.quadInstance.setBrightness(v, (short) (this.cadence$ao[v] & 255));
 	}
 }

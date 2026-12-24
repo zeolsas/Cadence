@@ -34,7 +34,7 @@ public final class FarTerrainScreen extends OptionsSubScreen {
 	 */
 	private void addWrapped(Component text) {
 		for (var line : this.font.splitIgnoringLanguage(text, this.list.getRowWidth()))
-			this.list.addHeader(Component.literal(line.getString()).withStyle(text.getStyle()));
+			this.list.addHeader(Component.literal(line.getString(Integer.MAX_VALUE)).withStyle(text.getStyle()));
 	}
 
 	/** Whether this launch draws far terrain (it was on at startup). */

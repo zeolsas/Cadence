@@ -543,7 +543,8 @@ public final class ServerChunkStore {
 			int colon = address.lastIndexOf(':');
 			if (colon > 0) address = address.substring(0, colon);  // (a LAN host's port is new every time)
 		}
-		long seed = level.getBiomeManager() instanceof dev.cadence.shaders.cadence.mixin.server.ServerBiomeSeedAccessor a ? a.cadence$seed() : 0;
+		// 26.4 no longer exposes the server biome seed. Keep unrelated sessions isolated.
+		long seed = Integer.toUnsignedLong(System.identityHashCode(level));
 		var id = level.dimension().identifier();
 		Path root = mc.gameDirectory.toPath().resolve("cadence-chunks").resolve("servers").normalize();
 		Path d = root.resolve(safe(address) + "-" + Long.toHexString(seed)).resolve(safe(id.getNamespace() + "_" + id.getPath()) + "-"

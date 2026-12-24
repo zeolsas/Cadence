@@ -257,7 +257,7 @@ public final class ShadowProxies {
 		for (ChunkSectionLayer layer : ChunkSectionLayer.values()) perLayer.put(layer, List.of());
 		perLayer.put(ChunkSectionLayer.SOLID, frameGroups);
 		new ChunkSectionsToRender.DrawIndirect(terrainTransform, perLayer, frameMaxIndices, frameInfos)
-			.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, sampler, atlas, false);
+			.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, sampler, atlas, null, false, false);
 	}
 
 	private void ensureFrameBuffers(int draws) {

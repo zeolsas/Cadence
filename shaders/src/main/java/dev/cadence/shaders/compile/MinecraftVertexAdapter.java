@@ -3,9 +3,9 @@ package dev.cadence.shaders.compile;
 
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.cadence.shaders.geometry.TerrainShaderGeometry;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -241,6 +241,9 @@ public final class MinecraftVertexAdapter {
             new TranslatedProgram.Attribute(element.name(), element.name(), type, location++));
       }
     }
+    var defines = pipeline.getShaderDefines().values();
+    boolean pulled = terrain && defines.containsKey("PER_FACE_INCREMENT");
+    if (pulled) names.addAll(List.of("Position", "Color", "UV0", "UV2", "Normal", "PackMidUV", "PackTangent", "PackMidBlock"));
     if (!names.contains("Position") && !clouds)
       throw new UnsupportedOperationException(
           "Shader-pack geometry needs an explicit position adapter for " + pipeline.getLocation());
@@ -260,7 +263,7 @@ public final class MinecraftVertexAdapter {
               "Terrain pipeline has no chunk position: " + pipeline.getLocation());
         declarations.append(
             "layout(std140) uniform ChunkSection { ivec3 ChunkPosition; float ChunkVisibility;"
-                + " };\n");
+                + " ivec2 BufferStartOffsets; };\n");
       }
     } else {
       if (!uniformBindings.contains("DynamicTransforms"))
@@ -462,6 +465,46 @@ public final class MinecraftVertexAdapter {
       initialization += "sl_PackTextureMatrices[0] = TextureMat;\n";
     if (vertexId.equals("core/world_border"))
       initialization += "sl_PackTextureMatrices[0] = TextureMat;\n";
+    if (pulled) {
+      declarations.append("""
+          uniform usamplerBuffer TerrainVertexBuffer;
+          vec3 Position, Normal, PackMidBlock;
+          vec4 Color, PackTangent;
+          vec2 UV0, UV2, PackMidUV;
+          vec3 sl_corner(int address, out vec2 uv) {
+            vec4 v = uintBitsToFloat(texelFetch(TerrainVertexBuffer, address));
+            uv = vec2(v.w, uintBitsToFloat(texelFetch(TerrainVertexBuffer, address + 1).x));
+            return v.xyz;
+          }
+          void sl_face() {
+            int k = gl_VertexIndex & 3;
+            int f = BufferStartOffsets.x + (gl_VertexIndex >> 2) * %s;
+            uvec4 a = texelFetch(TerrainVertexBuffer, f);
+            uvec2 b = texelFetch(TerrainVertexBuffer, f + 1).xy;
+            int base = BufferStartOffsets.y + int(b.y) * %s;
+            const int stride = %s;
+            vec2 uv1, uv2, uv3;
+            vec3 corner = sl_corner(base + k * stride, UV0);
+            vec3 e = sl_corner(base + ((k+1)&3) * stride, uv1) - corner;
+            vec3 t = sl_corner(base + ((k+3)&3) * stride, uv3) - corner;
+            vec3 opposite = sl_corner(base + ((k+2)&3) * stride, uv2);
+            Position = corner + (vec3((uvec3(a.x) >> uvec3(0,8,16)) & 255u) - 7.0) / 15.0;
+            Normal = normalize(cross(e,t));
+            vec2 d = uv1 - UV0, h = uv3 - UV0;
+            float signUV = d.x*h.y < d.y*h.x ? -1.0 : 1.0;
+            PackTangent = vec4(normalize(e*h.y - t*d.y)*signUV, signUV);
+            PackMidUV = (UV0 + uv1 + uv2 + uv3) * 0.25;
+            PackMidBlock = (0.5 - corner) * 64.0;
+            float ao = float((a.z >> (8*k)) & 255u) / 255.0;
+            vec3 tint = unpackUnorm4x8(a.y).yzw;
+            Color = %s;
+            uint light = (k < 2 ? a.w : b.x) >> (16*(k&1));
+            UV2 = vec2(light & 255u, (light >> 8) & 255u);
+          }
+          """.formatted(defines.get("PER_FACE_INCREMENT"), defines.get("PER_BAKED_FACE_INCREMENT"),
+              defines.get("PER_BAKED_FACE_VERTEX_INCREMENT"), TerrainShaderGeometry.separateAo() ? "vec4(tint, ao)" : "vec4(tint * ao, 1.0)"));
+      initialization += "sl_face();\n";
+    }
     if (clouds) initialization += "sl_DecodeCloudFace();\n";
     if (lines) initialization += "sl_ExpandLine();\n";
     if (vertexId.equals("core/debug_point")) initialization += "gl_PointSize = LineWidth;\n";

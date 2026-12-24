@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /** Frame Generation's hooks (FrameGen): applied unless -Dcadence.fg=false; idle while Frame Generation isn't running. */
 public final class FrameGenMixinPlugin implements IMixinConfigPlugin {
-	private static final boolean ENABLED = !"false".equals(System.getProperty("cadence.fg"));
+	private static final boolean ENABLED = Boolean.getBoolean("cadence.fg");
 
 	@Override public void onLoad(String mixinPackage) { }
 	@Override public String getRefMapperConfig() { return null; }

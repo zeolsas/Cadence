@@ -20,20 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class TerrainBlockLightingMixin {
   @WrapOperation(
       method = "prepareQuadAmbientOcclusion",
-      at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/QuadInstance;scaleColor(F)V"))
+      at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/QuadInstance;scaleBrightness(F)V"))
   private void shaders$separateAmbientOcclusion(
       QuadInstance instance, float directionalShade, Operation<Void> original) {
     if (!TerrainShaderGeometry.hasSection()) {
       original.call(instance, directionalShade);
       return;
     }
-    if (TerrainShaderGeometry.separateAo()) {
-      for (int vertex = 0; vertex < 4; vertex++) {
-        int ao = instance.getColor(vertex) & 255;
-        instance.setColor(vertex, (ao << 24) | 0x00ffffff);
-      }
-    }
-    // Ambient occlusion stays in RGB when separateAo is false. The pack supplies directional light.
+    // Brightness now carries AO separately from the tint.
   }
 
   @Inject(method = "prepareQuadFlat", at = @At("RETURN"))
@@ -45,6 +39,6 @@ public abstract class TerrainBlockLightingMixin {
       BakedQuad quad,
       QuadInstance outputInstance,
       CallbackInfo callback) {
-    if (TerrainShaderGeometry.hasSection()) outputInstance.setColor(0xffffffff);
+    if (TerrainShaderGeometry.hasSection()) outputInstance.setBrightness((short)255);
   }
 }

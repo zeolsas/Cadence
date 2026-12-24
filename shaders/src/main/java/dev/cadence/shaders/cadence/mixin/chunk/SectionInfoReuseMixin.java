@@ -17,16 +17,16 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(LevelRenderer.class)
 public abstract class SectionInfoReuseMixin {
 	@Redirect(method = "extractSectionDrawGroups", at = @At(value = "NEW", target = "net/minecraft/client/renderer/DynamicGpuData$ChunkSectionInfo"))
-	private DynamicGpuData.ChunkSectionInfo cadence$reuseInfo(int x, int y, int z, float visibility,
+	private DynamicGpuData.ChunkSectionInfo cadence$reuseInfo(int x, int y, int z, float visibility, int start, int baked,
 		@Local SectionRenderDispatcher.RenderSection section) {
 		if (section instanceof SectionInfoHolder holder) {
 			DynamicGpuData.ChunkSectionInfo last = holder.cadence$lastInfo();
-			if (last != null && last.x() == x && last.y() == y && last.z() == z
+			if (last != null && last.x() == x && last.y() == y && last.z() == z && last.bufferStartOffset() == start && last.bakedBufferOffset() == baked
 				&& Float.floatToRawIntBits(last.visibility()) == Float.floatToRawIntBits(visibility)) return last;
-			DynamicGpuData.ChunkSectionInfo info = new DynamicGpuData.ChunkSectionInfo(x, y, z, visibility);
+			DynamicGpuData.ChunkSectionInfo info = new DynamicGpuData.ChunkSectionInfo(x, y, z, visibility, start, baked);
 			holder.cadence$setLastInfo(info);
 			return info;
 		}
-		return new DynamicGpuData.ChunkSectionInfo(x, y, z, visibility);
+		return new DynamicGpuData.ChunkSectionInfo(x, y, z, visibility, start, baked);
 	}
 }

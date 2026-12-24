@@ -9,7 +9,8 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PolygonMode;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.backend.api.BackendRenderPipeline;
-import com.mojang.renderpearl.backend.api.SpvModule;
+import com.mojang.renderpearl.api.pipeline.SpvModule;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline.CreateInfo;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -156,7 +157,7 @@ public final class MetalPipeline implements BackendRenderPipeline {
 		this.depthCompare = depthCompare;
 		this.name = info.name();
 		this.info = info;
-		this.uniforms = info.uniforms();
+		this.uniforms = info.uniforms().stream().map(u -> new BindGroupLayout.UniformDescription(u.name(), u.type(), u.gpuFormat())).toList();
 		this.cull = info.cull();
 		this.wireframe = info.polygonMode() == PolygonMode.WIREFRAME;
 		DepthStencilState depth = info.depthStencilState();
@@ -175,7 +176,7 @@ public final class MetalPipeline implements BackendRenderPipeline {
 	static @Nullable MetalPipeline compile(MetalEncoder encoder, CreateInfo info) {
 		long ctx = encoder.ctx;
 		long t0 = System.nanoTime(), t1 = t0, t2 = t0;
-		CreateInfo.Shader vertex = shader(info, ShaderType.VERTEX), fragment = shader(info, ShaderType.FRAGMENT);
+		SpvModule vertex = shader(info, ShaderType.VERTEX), fragment = shader(info, ShaderType.FRAGMENT);
 		long vlib = 0, flib = 0, plib = 0;
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			long err = stack.nmalloc(1, 4096);
@@ -185,8 +186,8 @@ public final class MetalPipeline implements BackendRenderPipeline {
 			// Cadence (NativeShaders): a vanilla pipeline with a hand-written Metal program skips the translation
 			NativeShaders.Source nat = slots == null && storage == null ? NativeShaders.source(info) : null;
 			boolean isNative = nat != null && nat.ok();
-			Translated v = isNative ? new Translated(nat.msl(), "native_vs") : translate(vertex.module(), info.uniforms().size(), slots, constexpr, storage);
-			Translated f = isNative ? new Translated(nat.msl(), "native_fs") : translate(fragment.module(), info.uniforms().size(), slots, constexpr, storage);
+			Translated v = isNative ? new Translated(nat.msl(), "native_vs") : translate(vertex, info.uniforms().size(), slots, constexpr, storage);
+			Translated f = isNative ? new Translated(nat.msl(), "native_fs") : translate(fragment, info.uniforms().size(), slots, constexpr, storage);
 			if (DUMP_DIR != null) dump(info.name(), v, f);
 			if (OVERRIDE_DIR != null) {
 				v = override(info.name() + ".vs.metal", v);
@@ -238,8 +239,8 @@ public final class MetalPipeline implements BackendRenderPipeline {
 				if (flib != 0) Native.release(flib);
 				vlib = flib = 0;
 				isNative = false;
-				v = translate(vertex.module(), info.uniforms().size(), slots, constexpr, storage);
-				f = translate(fragment.module(), info.uniforms().size(), slots, constexpr, storage);
+				v = translate(vertex, info.uniforms().size(), slots, constexpr, storage);
+				f = translate(fragment, info.uniforms().size(), slots, constexpr, storage);
 				// (the same debugging hooks as the first attempt)
 				if (DUMP_DIR != null) dump(info.name(), v, f);
 				if (OVERRIDE_DIR != null) {
@@ -314,12 +315,12 @@ public final class MetalPipeline implements BackendRenderPipeline {
 	 * exactly this pipeline (MetalPipelineMath) and its SPIR-V carries no precision requirement (SpirvMathPolicy), else Safe;
 	 * both with preserveInvariance, which its paired depth and colour passes need.
 	 */
-	private static int @Nullable [] mathModes(CreateInfo info, CreateInfo.Shader fragment) {
+	private static int @Nullable [] mathModes(CreateInfo info, SpvModule fragment) {
 		if (!PACK_MATH_POLICY || !info.name().startsWith(PACK_NAMESPACE)) return null;
 		boolean requested = MetalPipelineMath.consumeRelaxedFragment(info.name());
 		boolean relaxed = false;
 		if (requested) {
-			java.nio.ByteBuffer spv = fragment.module().spv().duplicate();
+			java.nio.ByteBuffer spv = fragment.spv().duplicate();
 			byte[] bytes = new byte[spv.remaining()];
 			spv.get(bytes);
 			relaxed = SpirvMathPolicy.permitsRelaxedFragment(bytes);
@@ -384,8 +385,8 @@ public final class MetalPipeline implements BackendRenderPipeline {
 		}
 	}
 
-	private static CreateInfo.Shader shader(CreateInfo info, ShaderType type) {
-		return info.shaders().stream().filter(s -> s.module().type() == type).findFirst()
+	private static SpvModule shader(CreateInfo info, ShaderType type) {
+		return info.shaders().stream().filter(s -> s.type() == type).findFirst()
 			.orElseThrow(() -> new IllegalStateException(info.name() + " has no " + type + " shader"));
 	}
 
@@ -401,7 +402,9 @@ public final class MetalPipeline implements BackendRenderPipeline {
 			d.put(a.location()).put(MetalConst.VERTEX_BUFFER_BASE + a.bufferSlot()).put(a.offset()).put(MetalConst.vertexFormat(a.format()));
 		}
 		d.put(info.colorTargetStates().size());
+		int colorIndex = 0;
 		for (@Nullable ColorTargetState c : info.colorTargetStates()) {
+			int slot = info.subpass().colorAttachments().getByte(colorIndex++);
 			if (c == null) {
 				d.put(new int[9]);
 				continue;
@@ -409,7 +412,7 @@ public final class MetalPipeline implements BackendRenderPipeline {
 			// MTLColorWriteMask is ABGR-ordered (red = 8), renderpearl's is RGBA-ordered (red = 1).
 			int mask = (c.writeRed() ? 8 : 0) | (c.writeGreen() ? 4 : 0) | (c.writeBlue() ? 2 : 0) | (c.writeAlpha() ? 1 : 0);
 			// (HDR: a variant for the game's float frame, forFloat)
-			d.put(COMPILING_FLOAT.get() && c.format() == com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM ? 115 : MetalConst.pixelFormat(c.format())).put(mask);
+			d.put(COMPILING_FLOAT.get() && info.subpass().renderPassLayout().attachmentFormats().get(slot) == com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM ? 115 : MetalConst.pixelFormat(info.subpass().renderPassLayout().attachmentFormats().get(slot))).put(mask);
 			if (c.blendFunction().isPresent()) {
 				var b = c.blendFunction().get();
 				d.put(1).put(MetalConst.blendFactor(b.color().sourceFactor())).put(MetalConst.blendFactor(b.color().destFactor())).put(MetalConst.blendOp(b.color().op()))
@@ -613,7 +616,7 @@ public final class MetalPipeline implements BackendRenderPipeline {
 		if (this.floatVariant != null) return this.floatVariant;
 		if (this.noFloatVariant) return this;
 		boolean rgba8 = false;
-		for (@Nullable ColorTargetState c : this.info.colorTargetStates()) rgba8 |= c != null && c.format() == com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM;
+		for (int slot : this.info.subpass().colorAttachments()) rgba8 |= slot >= 0 && this.info.subpass().renderPassLayout().attachmentFormats().get(slot) == com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM;
 		this.noFloatVariant = true;
 		if (!rgba8 || this.sources == null) return this;
 		long ctx = this.encoder.ctx, vlib = 0, flib = 0, withDepth = 0, withoutDepth = 0;

@@ -13,8 +13,8 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.AddressMode;
@@ -77,7 +77,7 @@ public final class CrispText {
 			ProjectionType savedType = RenderSystem.getProjectionType();
 			RenderSystem.setProjectionMatrix(projection, projectionType);
 			if (fog != null) RenderSystem.setShaderFog(fog);
-			var descriptor = RenderPassDescriptor.builder(() -> "Cadence crisp world text").withColorAttachment(mainColor)
+			var descriptor = dev.cadence.metal.backend.PassLayout.builder(() -> "Cadence crisp world text").withColorAttachment(mainColor)
 				.withDepthAttachment(mainDepth).build();
 			try (RenderPass pass = device.createCommandEncoder().createRenderPass(descriptor)) {
 				for (Consumer<RenderPass> draw : deferred) draw.accept(pass);
@@ -128,7 +128,7 @@ public final class CrispText {
 				.withVertexShader(Identifier.fromNamespaceAndPath("cadence_shaders", "crisp_text_depth"))
 				.withFragmentShader(Identifier.fromNamespaceAndPath("cadence_shaders", "crisp_text_depth"))
 				.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-				.withColorTargetState(new ColorTargetState(Optional.empty(), color, ColorTargetState.WRITE_NONE))
+				.withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_NONE))
 				.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, true))
 				.withBindGroupLayout(BindGroupLayout.builder().withUniform("WorldDepth", UniformType.COMBINED_IMAGE_SAMPLER).build())
 				.withCull(false)
@@ -145,13 +145,13 @@ public final class CrispText {
 				public void close() {
 				}
 			};
-			depthPipeline = device.compilePipeline(description, source, Runnable::run).join().finishCompile();
+			depthPipeline = com.mojang.blaze3d.systems.RenderSystem.getPipelineBuilder().compilePipeline(description, dev.cadence.metal.backend.PassLayout.builder(() -> "Text").color(color).depth(depth).subpass(), source, Runnable::run).join().finishCompile();
 			depthPipelineFormat = color;
 			if (nearest == null)
 				nearest = device.createSampler(AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, 1,
 					OptionalDouble.of(0));
 		}
-		var descriptor = RenderPassDescriptor.builder(() -> "Cadence crisp text depth").withColorAttachment(mainColor)
+		var descriptor = dev.cadence.metal.backend.PassLayout.builder(() -> "Cadence crisp text depth").withColorAttachment(mainColor)
 			.withDepthAttachment(mainDepth).build();
 		try (RenderPass pass = device.createCommandEncoder().createRenderPass(descriptor)) {
 			pass.setPipeline(depthPipeline);

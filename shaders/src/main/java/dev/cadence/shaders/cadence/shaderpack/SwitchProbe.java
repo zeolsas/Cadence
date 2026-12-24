@@ -53,8 +53,8 @@ public final class SwitchProbe {
 		try {
 			StringBuilder layers = new StringBuilder();
 			for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
-				layers.append(' ').append(layer.label()).append("[stride=").append(layer.vertexFormat().getVertexSize())
-					.append(" pipe=").append(layer.pipeline(false).getLocation()).append(']');
+				layers.append(' ').append(layer.label()).append("[faceBytes=").append(layer.vertexBufferFaceSize())
+					.append(" pipe=").append(layer.pipeline(false, false, false, false, null, false).getLocation()).append(']');
 			}
 			var renderer = mc.levelRenderer;
 			var dispatcher = renderer.sectionRenderDispatcher();
@@ -73,7 +73,7 @@ public final class SwitchProbe {
 				reason, second, ShaderSwitcher.active().isEmpty() ? "off" : ShaderSwitcher.active(), ShaderRuntime.get() != null,
 				TerrainShaderGeometry.isEnabled(), TerrainShaderGeometry.layout(), layers,
 				dispatcher == null ? "null" : Integer.toHexString(System.identityHashCode(dispatcher)),
-				dispatcher == null ? "-" : dispatcher.getStats(), dispatcher == null ? -1 : dispatcher.getCompileQueueSize(),
+				dispatcher == null ? "-" : dispatcher.toString(), dispatcher == null ? -1 : dispatcher.getCompileQueueSize(),
 				renderer.visibleSections().size(), renderer.nearbyVisibleSections().size(), mc.level != null);
 		} catch (RuntimeException e) {
 			LOGGER.info("[probe] {} +{}s: failed: {}", reason, second, e.toString());

@@ -16,7 +16,7 @@ public class AtlasDoubleMixin {
 		if (AtlasDouble.ON) AtlasDouble.uploaded((TextureAtlas) (Object) this);
 	}
 
-	@Inject(method = "releaseTextures", at = @At("HEAD"))
+	@Inject(method = "close", at = @At("HEAD"))
 	private void cadence$adRelease(CallbackInfo ci) {
 		if (AtlasDouble.ON) AtlasDouble.release((TextureAtlas) (Object) this);
 	}

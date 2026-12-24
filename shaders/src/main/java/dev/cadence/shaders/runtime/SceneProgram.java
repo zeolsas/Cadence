@@ -1,7 +1,7 @@
 // Cadence: derived from Minecraft Shader Loader (c) Minecraft Metal Renderer contributors, MIT; modified.
 package dev.cadence.shaders.runtime;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 /** Selects the pack's scene category while retaining Minecraft's own batching and draw order. */
 public record SceneProgram(String name, int stage) {

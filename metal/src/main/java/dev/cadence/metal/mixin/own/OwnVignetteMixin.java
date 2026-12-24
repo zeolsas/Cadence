@@ -1,7 +1,7 @@
 // Cadence: derived from mcopt (c) Noah Dunnagan, Apache-2.0; modified.
 package dev.cadence.metal.mixin.own;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import dev.cadence.metal.own.OwnVignette;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -14,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(Hud.class)
 abstract class OwnVignetteMixin {
 	@Redirect(method = "extractVignette", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIII)V"))
-	private void cadence$neutralVignette(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier texture,
+		target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIII)V"))
+	private void cadence$neutralVignette(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier texture,
 		int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, int color) {
-		if (!OwnVignette.skip(pipeline, color)) graphics.blit(pipeline, texture, x, y, u, v, width, height, textureWidth, textureHeight, color);
+		if (!OwnVignette.skip(pipeline.pipeline(), color)) graphics.blit(pipeline, texture, x, y, u, v, width, height, textureWidth, textureHeight, color);
 	}
 }

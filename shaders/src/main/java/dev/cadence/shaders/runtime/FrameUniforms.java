@@ -328,7 +328,7 @@ public final class FrameUniforms {
     put("centerDepthSmooth", centerDepthSmooth);
     populateEntityStatus(minecraft, partialTicks);
     var atlas =
-        minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+        minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
     vector("atlasSize", atlas.getWidth(0), atlas.getHeight(0));
     Registry<Biome> biomes = level.registryAccess().lookupOrThrow(Registries.BIOME);
     var biomeHolder = level.getBiome(camera.blockPos);

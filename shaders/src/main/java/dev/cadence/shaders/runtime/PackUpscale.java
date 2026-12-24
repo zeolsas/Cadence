@@ -8,8 +8,8 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.AddressMode;
@@ -126,7 +126,7 @@ public final class PackUpscale implements AutoCloseable {
             .withVertexShader(Identifier.fromNamespaceAndPath("cadence_shaders", "cadence_upscale"))
             .withFragmentShader(Identifier.fromNamespaceAndPath("cadence_shaders", "cadence_upscale"))
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-            .withColorTargetState(new ColorTargetState(Optional.empty(), format, ColorTargetState.WRITE_ALL))
+            .withColorTargetState(new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
             .withBindGroupLayout(
                 BindGroupLayout.builder().withUniform("Source", UniformType.COMBINED_IMAGE_SAMPLER).build())
             .withCull(false)
@@ -143,7 +143,7 @@ public final class PackUpscale implements AutoCloseable {
 
           public void close() {}
         };
-    pipeline = device.compilePipeline(description, source, Runnable::run).join().finishCompile();
+    pipeline = com.mojang.blaze3d.systems.RenderSystem.getPipelineBuilder().compilePipeline(description, com.mojang.renderpearl.api.pipeline.RenderPassLayout.simple("Cadence", format, 1).subpass(0), source, Runnable::run).join().finishCompile();
     if (pipeline == null) throw new IllegalStateException("Cadence upscale pipeline compilation failed");
   }
 
@@ -166,7 +166,7 @@ public final class PackUpscale implements AutoCloseable {
    * the full-size image and loading it back.
    */
   public void run(GpuDevice device, GpuTextureView source, GpuTextureView destination, @Nullable GpuTextureView clearDepth) {
-    var builder = RenderPassDescriptor.builder(() -> "Cadence render-scale upscale").withColorAttachment(destination);
+    var builder = dev.cadence.metal.backend.PassLayout.builder(() -> "Cadence render-scale upscale").withColorAttachment(destination);
     if (clearDepth != null) builder.withDepthAttachment(clearDepth, OptionalDouble.of(0));
     var descriptor = builder.build();
     try (var pass = device.createCommandEncoder().createRenderPass(descriptor)) {

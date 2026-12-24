@@ -96,17 +96,17 @@ public abstract class LevelRendererDrawMetadataMixin {
       int x,
       int y,
       int z,
-      float visibility,
+      float visibility, int start, int baked,
       Operation<ChunkSectionInfo> original,
       @Local RenderSection section) {
     if (!DrawMetadataMetrics.ENABLED
         || section.getClass() != RenderSection.class
         || !(section instanceof PreparedSectionInfo prepared))
-      return original.call(x, y, z, visibility);
+      return original.call(x, y, z, visibility, start, baked);
     var cache = prepared.scene$sectionInfoCache();
     var retained = cache.find(x, y, z, visibility);
-    if (retained != null) return retained;
-    var result = original.call(x, y, z, visibility);
+    if (retained != null && retained.bufferStartOffset() == start && retained.bakedBufferOffset() == baked) return retained;
+    var result = original.call(x, y, z, visibility, start, baked);
     cache.remember(result);
     return result;
   }

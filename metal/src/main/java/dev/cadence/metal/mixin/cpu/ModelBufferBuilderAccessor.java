@@ -18,5 +18,5 @@ public interface ModelBufferBuilderAccessor {
 	@Accessor("vertices") int cadence$vertices();
 	@Accessor("vertices") void cadence$vertices(int value);
 	@Accessor("vertexPointer") void cadence$vertexPointer(long value);
-	@Accessor("format") com.mojang.renderpearl.api.vertex.VertexFormat cadence$format();
+	@Accessor("format") com.mojang.blaze3d.vertex.VertexFormat cadence$format();
 }

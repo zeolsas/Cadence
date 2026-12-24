@@ -15,7 +15,7 @@ import org.lwjgl.sdl.SDLMetal;
  * A CAMetalLayer on the SDL window. The drawable is fetched at blit time rather than frame start: holding it for
  * the whole frame only adds latency and can stall on a drawable the display hasn't released yet.
  */
-final class MetalSurface implements GpuSurfaceBackend {
+public final class MetalSurface implements GpuSurfaceBackend {
 	/** With vsync off, present only the last frame that makes each refresh (see mc_pace); -Dcadence.metal.pace=false presents every frame. */
 	private static final boolean PACE = Boolean.parseBoolean(System.getProperty("cadence.metal.pace", "true"));
 	/** How long before a refresh a finished frame has to reach the compositor to be shown on it. */
@@ -170,4 +170,5 @@ final class MetalSurface implements GpuSurfaceBackend {
 	public void close() {
 		SDLMetal.SDL_Metal_DestroyView(this.view);
 	}
+	@Override public boolean isDXGI() { return false; }
 }

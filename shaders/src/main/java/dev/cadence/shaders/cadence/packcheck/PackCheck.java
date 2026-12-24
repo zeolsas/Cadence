@@ -300,7 +300,8 @@ public final class PackCheck {
 		}
 		int capturedPhase = phase;
 		copyPending = true;
-		device.createCommandEncoder().copyTextureToBuffer(picture, readback, 0, () -> compare(capturedPhase), 0);
+		device.createCommandEncoder().copyTextureToBuffer(picture, readback, 0, 0);
+		com.mojang.blaze3d.systems.RenderSystem.queueFencedTask(() -> compare(capturedPhase));
 	}
 
 	private static void compare(int capturedPhase) {

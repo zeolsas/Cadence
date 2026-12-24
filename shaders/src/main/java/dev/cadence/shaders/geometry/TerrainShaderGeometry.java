@@ -3,8 +3,8 @@ package dev.cadence.shaders.geometry;
 
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -247,6 +247,7 @@ public final class TerrainShaderGeometry {
    * pipeline.
    */
   public static synchronized RenderPipeline pipeline(RenderPipeline original) {
+    if (original.getShaderDefines().values().containsKey("PER_FACE_INCREMENT")) return original;
     if (!isEnabled()) return original;
     Layout layout = layout();
     return PIPELINES

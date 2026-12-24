@@ -391,7 +391,7 @@ public final class PackRenderTargets implements AutoCloseable {
     for (int mip = 1; mip < texture.texture.getMipLevels(); mip++) {
       try (var ignored =
           encoder.createRenderPass(
-              () -> "Shader pack pending mip clear", texture.level(mip), Optional.of(color))) {
+              () -> "Shader pack pending mip clear", dev.cadence.metal.backend.PassLayout.single(texture.level(mip)), texture.level(mip), Optional.of(color))) {
         // A clear-only pass intentionally has no draw.
       }
     }
@@ -430,7 +430,7 @@ public final class PackRenderTargets implements AutoCloseable {
       int depthIndex) {
     if (withDepth && (depthIndex < 0 || depthIndex >= depths.length))
       throw new IllegalArgumentException("Depth attachment outside 0..4");
-    RenderPassDescriptor.Builder result = RenderPassDescriptor.builder(() -> name);
+    var result = dev.cadence.metal.backend.PassLayout.builder(() -> name);
     for (int slot = 0; slot < outputs.size(); slot++) {
       int output = outputs.get(slot);
       if (output < 0 || shadow && !shadowColorAttached(output, slot)) result.withUnusedColorAttachment();

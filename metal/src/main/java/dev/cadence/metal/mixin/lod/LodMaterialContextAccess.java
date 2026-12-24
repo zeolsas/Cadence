@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+
 import net.minecraft.world.level.levelgen.densityfunction.DensitySamplerSet;
 import net.minecraft.world.level.levelgen.densityfunction.DensityVolume;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface LodMaterialContextAccess {
 	@Invoker("<init>")
 	static MaterialRuleContext create(MaterialSystem system, RandomState randomState, DensityVolume expectedVolume, DensitySamplerSet densitySamplers,
-		Function<BlockPos, Holder<Biome>> biomeGetter, WorldGenerationContext context, @Nullable Set<Holder<Biome>> possibleBiomes) {
+		net.minecraft.world.level.biome.BiomeResolver biomeGetter, @Nullable Set<Holder<Biome>> possibleBiomes) {
 		throw new AssertionError();
 	}
 

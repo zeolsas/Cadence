@@ -1,7 +1,7 @@
 package dev.cadence.shaders.cadence.render;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.CubeMapTexture;
+import net.minecraft.client.renderer.texture.CubemapTextureProvider;
 import net.minecraft.resources.Identifier;
 import org.slf4j.LoggerFactory;
 
@@ -63,7 +63,9 @@ public final class PanoramaTexture {
 		released = null;
 		lastDrawn = System.nanoTime();
 		try {
-			mc.getTextureManager().registerAndLoad(where, new CubeMapTexture(where));
+			mc.getTextureManager().registerProvider(where, new CubemapTextureProvider());
+			// Registration is lazy on 26.4. Upload before the GUI pass opens.
+			mc.getTextureManager().getTexture(where);
 		} catch (RuntimeException e) {
 			LoggerFactory.getLogger("cadence").warn("Panorama texture: couldn't load it", e);
 		}

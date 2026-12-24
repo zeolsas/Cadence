@@ -1739,6 +1739,10 @@ void mc_r_texture_split(Enc *enc, int textureIndex, id<MTLTexture> texture, int 
 	}
 }
 
+void mc_r_viewport(Enc *enc, int x, int y, int w, int h) {
+    [enc->render setViewport:(MTLViewport) {x, y, w, h, 0, 1}];
+}
+
 void mc_r_scissor(Enc *enc, int x, int y, int w, int h) {
 	[enc->render setScissorRect:(MTLScissorRect) {x, y, w, h}];
 }

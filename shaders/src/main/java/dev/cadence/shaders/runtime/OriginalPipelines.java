@@ -2,7 +2,7 @@
 package dev.cadence.shaders.runtime;
 
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import java.util.IdentityHashMap;
 import java.util.Map;
 

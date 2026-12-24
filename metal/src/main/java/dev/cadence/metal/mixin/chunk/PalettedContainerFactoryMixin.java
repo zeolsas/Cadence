@@ -21,16 +21,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PalettedContainerFactory.class)
 abstract class PalettedContainerFactoryMixin {
 	@Inject(method = "create", at = @At("RETURN"), cancellable = true)
-	private static void cadence$fastCodecs(RegistryAccess registries, CallbackInfoReturnable<PalettedContainerFactory> cir) {
+	private static void cadence$fastCodecs(Registry<Biome> biomes, CallbackInfoReturnable<PalettedContainerFactory> cir) {
 		PalettedContainerFactory f = cir.getReturnValue();
-		Registry<Biome> biomes = registries.lookupOrThrow(Registries.BIOME);
+
 		cir.setReturnValue(new PalettedContainerFactory(
 			f.blockStatesStrategy(),
 			f.defaultBlockState(),
 			FastPalette.wrap(f.blockStatesContainerCodec(), ChunkOpt.PARSE_FAST ? tag -> FastPalette.blockStates(tag, f.blockStatesStrategy()) : tag -> null,
 				ChunkOpt.SERIALIZE ? c -> FastPalette.encodeBlockStates(c, f.blockStatesStrategy()) : null, "blocks"),
-			f.biomeStrategy(),
 			f.defaultBiome(),
+			f.noiseBiomeStrategy(), f.noiseBiomeContainerCodec(),
+			f.biomeStrategy(),
 			FastPalette.wrap(f.biomeContainerCodec(), ChunkOpt.PARSE_FAST ? tag -> FastPalette.biomes(tag, f.biomeStrategy(), biomes) : tag -> null,
 				ChunkOpt.SERIALIZE ? c -> FastPalette.encodeBiomes(c, f.biomeStrategy()) : null, "biomes")));
 	}

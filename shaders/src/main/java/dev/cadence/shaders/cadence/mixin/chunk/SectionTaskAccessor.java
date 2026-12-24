@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(SectionRenderDispatcher.RenderSection.SectionTask.class)
 public interface SectionTaskAccessor {
 	@Accessor("isCancelled")
-	AtomicBoolean cadence$isCancelled();
+	boolean cadence$isCancelled();
 }

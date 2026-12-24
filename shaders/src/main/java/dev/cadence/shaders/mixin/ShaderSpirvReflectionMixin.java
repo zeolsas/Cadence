@@ -1,7 +1,7 @@
 package dev.cadence.shaders.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.mojang.renderpearl.backend.api.SpvModule;
+import com.mojang.renderpearl.api.pipeline.SpvModule;
 import com.mojang.renderpearl.frontend.shaders.SPIRVModule;
 import java.util.List;
 import org.spongepowered.asm.mixin.Mixin;

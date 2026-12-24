@@ -25,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * -Dcadence.hiz=false: off; switchable at runtime (self-test hiz=, ab=hiz).
  */
 public final class HiZ {
-	public static volatile boolean enabled = !"false".equals(System.getProperty("cadence.hiz"));
+	public static volatile boolean enabled = Boolean.getBoolean("cadence.hiz");
 	/**
 	 * The same two phases in the vanilla terrain pass (no shader pack): phase 1 is set up in the pre command buffer, the pass
 	 * is split once after it (the backend ends the render encoder, builds the pyramid, tests the rest, reopens the pass with its

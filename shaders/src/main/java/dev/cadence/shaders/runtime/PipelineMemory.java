@@ -1,6 +1,6 @@
 package dev.cadence.shaders.runtime;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import dev.cadence.shaders.geometry.TerrainShaderGeometry;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -10,7 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -37,8 +37,7 @@ final class PipelineMemory {
     if (file == null || !Files.isRegularFile(file)) return;
     try {
       Map<Identifier, RenderPipeline> byLocation = new HashMap<>();
-      for (RenderPipeline p : RenderPipelines.requiredPipelines()) byLocation.put(p.getLocation(), p);
-      for (RenderPipeline p : RenderPipelines.optionalPipelines()) byLocation.put(p.getLocation(), p);
+      for (RenderPipeline p : RenderPipelines.staticPipelinesToPrecompile().map(com.mojang.blaze3d.pipeline.PipelineCache.Key::pipeline).toList()) byLocation.put(p.getLocation(), p);
       for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
         String[] f = line.split("\\|");
         if (f.length != 4 || into.size() >= MAX) continue;

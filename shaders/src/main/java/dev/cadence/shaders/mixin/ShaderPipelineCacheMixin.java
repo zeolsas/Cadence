@@ -19,7 +19,7 @@ public abstract class ShaderPipelineCacheMixin {
           @At(
               value = "INVOKE",
               target =
-                  "Lcom/mojang/renderpearl/api/device/GpuDevice;compilePipeline(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lcom/mojang/renderpearl/api/pipeline/ShaderSource;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"),
+                  "Lcom/mojang/renderpearl/api/device/GpuDevice;compilePipeline(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lcom/mojang/blaze3d/pipeline/ShaderSource;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;"),
       index = 2)
   private Executor shaders$blockingCompileExecutor(Executor requested) {
     return BlockingPipelineCompilation.executor(

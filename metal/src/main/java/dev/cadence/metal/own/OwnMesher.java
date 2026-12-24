@@ -113,7 +113,7 @@ public final class OwnMesher {
 			ChunkSectionLayer layer = entry.getKey();
 			MeshData mesh = entry.getValue().build();
 			if (mesh != null) {
-				if (layer == ChunkSectionLayer.TRANSLUCENT) results.transparencyState = mesh.sortQuads(builders.buffer(layer), vertexSorting);
+				if (layer == ChunkSectionLayer.TRANSLUCENT) results.transparencyState = mesh.sortQuads(builders.buffer(layer), vertexSorting, layer);
 				results.renderedLayers.put(layer, mesh);
 			}
 		}
@@ -125,7 +125,7 @@ public final class OwnMesher {
 			buffer.reserve(4);
 			ByteBufferBuilder.Result placeholder = buffer.build();
 			results.renderedLayers.put(layer, new MeshData(placeholder,
-				new MeshData.DrawState(layer.vertexFormat(), n * 4, n * 6, PrimitiveTopology.QUADS, IndexType.least(n * 4))));
+				new MeshData.DrawState(n * 4, n * 6, PrimitiveTopology.QUADS, IndexType.least(n * 4))));
 		}
 		// (-Dcadence.own.mesh.tieGroups: the identical-corner groups, here on the worker, from the final quads)
 		if (OwnTieGroups.ON) quads.groups = OwnTieGroups.build(quads, OwnTerrain.RUN);
@@ -157,12 +157,18 @@ public final class OwnMesher {
 			ChunkSectionLayer layer = quad.materialInfo().layer();
 			if (layer == ChunkSectionLayer.SOLID) quads.put(0, x, y, z, quad, instance);
 			else if (layer == ChunkSectionLayer.CUTOUT) quads.put(1, x, y, z, quad, instance);
-			else if (startedLayers != null) translucent(startedLayers, builders, translucent).putBlockBakedQuad(x, y, z, quad, instance);
+			else if (startedLayers != null) emitQuad(translucent(startedLayers, builders, translucent), x,y,z,quad,instance);
 		};
 		BlockQuadOutput opaqueQuadOutput = (x, y, z, quad, instance) -> quads.put(0, x, y, z, quad, instance);
-		FluidRenderer.Output fluidOutput = layer -> layer == ChunkSectionLayer.SOLID ? quads.fluid[0]
-			: layer == ChunkSectionLayer.CUTOUT ? quads.fluid[1]
-			: startedLayers != null ? translucent(startedLayers, builders, translucent) : Discard.INSTANCE;
+		FluidRenderer.Output fluidOutput = (layer,x,y,z,quad,color,light,brightness) -> {
+            var instance = new com.mojang.blaze3d.vertex.QuadInstance();
+            instance.setColor(color);
+            instance.setLightCoords(light);
+            instance.setBrightness((short)brightness);
+            if (layer == ChunkSectionLayer.SOLID || layer == ChunkSectionLayer.CUTOUT)
+                quads.put(layer.ordinal(), x,y,z,quad,instance);
+            else if (startedLayers != null) emitQuad(translucent(startedLayers, builders, translucent), x,y,z,quad,instance);
+        };
 		// With Fabric API's renderer API loaded, blocks go through its renderer as Fabric API's own compile patch does
 		OwnApi.Mesher api = OwnApi.mesher(ambientOcclusion, blockColors, quads, () -> startedLayers != null ? translucent(startedLayers, builders, translucent) : Discard.INSTANCE);
 		// BlockPos.betweenClosed's order (x fastest, then y, then z) with its one mutable cursor, without the iterator
@@ -201,7 +207,7 @@ public final class OwnMesher {
 				} catch (Throwable t) {
 					CrashReport report = CrashReport.forThrowable(t, "Tesselating block in world");
 					CrashReportCategory category = report.addCategory("Block being tesselated");
-					CrashReportCategory.populateBlockDetails(category, region, pos, blockState);
+					category.setDetail("Block", blockState::toString);
 					throw new ReportedException(report);
 				}
 			}
@@ -215,7 +221,7 @@ public final class OwnMesher {
 	private static VertexConsumer translucent(Map<ChunkSectionLayer, BufferBuilder> startedLayers, SectionBufferBuilderPack builders, VertexConsumer[] cache) {
 		VertexConsumer c = cache[0];
 		if (c == null) {
-			BufferBuilder builder = new BufferBuilder(builders.buffer(ChunkSectionLayer.TRANSLUCENT), PrimitiveTopology.QUADS, ChunkSectionLayer.TRANSLUCENT.vertexFormat());
+			BufferBuilder builder = new BufferBuilder(builders.buffer(ChunkSectionLayer.TRANSLUCENT), PrimitiveTopology.QUADS, ChunkSectionLayer.TRANSLUCENT.pipeline(false, false, false, false, null, false).getVertexFormatBinding(0));
 			startedLayers.put(ChunkSectionLayer.TRANSLUCENT, builder);
 			cache[0] = c = builder;
 		}
@@ -275,4 +281,11 @@ public final class OwnMesher {
 			return this;
 		}
 	}
+    private static void emitQuad(VertexConsumer sink, float x, float y, float z,
+            net.minecraft.client.resources.model.geometry.BakedQuad quad, com.mojang.blaze3d.vertex.QuadInstance instance) {
+        var pose = new com.mojang.blaze3d.vertex.PoseStack();
+        pose.translate(x,y,z);
+        sink.putBakedQuad(pose.last(),quad,instance);
+    }
+
 }

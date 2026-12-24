@@ -81,7 +81,7 @@ public final class SpirvCache {
     String s = salt;
     if (s != null) return s;
     MessageDigest digest = MessageDigest.getInstance("SHA-256");
-    for (Class<?> c : new Class<?>[] {com.mojang.renderpearl.frontend.shaders.GlslCompiler.class, ShadercFragmentOptimization.class,
+    for (Class<?> c : new Class<?>[] {com.mojang.blaze3d.pipeline.GlslCompiler.class, ShadercFragmentOptimization.class,
         SpirvCache.class}) {
       try (InputStream in = c.getResourceAsStream(c.getSimpleName() + ".class")) {
         if (in != null) digest.update(in.readAllBytes());

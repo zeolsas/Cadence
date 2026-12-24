@@ -1,3 +1,40 @@
+# Cadence for Minecraft 26.4 and 26.4.1
+
+[Download the experimental Mac build](https://github.com/zeolsas/Cadence/releases/tag/mc26.4-26.4.1-beta.1)
+
+Experimental Apple Silicon Mac build for Minecraft Java Edition **26.4 and 26.4.1**. The same two JARs work on both versions. Based on Cadence 1.1.0-beta.6.
+
+### Install
+
+1. Use Java 25 and a Fabric profile for either supported version. Back up your worlds before testing.
+2. Remove older Cadence JARs from the profile. Disable Sodium and Iris.
+3. Put `Cadence-Metal-Mac-26.4.jar` and `Cadence-Shaders-26.4.jar` in the profile’s `mods` folder.
+4. Select **Cadence Lite** in shader settings. The loader includes the pack. For a manual install, put `Cadence-Lite.zip` in `shaderpacks`.
+
+Fabric API is optional. The Mac tests used Fabric Loader 0.19.5 on both versions. The 26.4.1 test also passed with Loader 0.20.1 and Fabric API 0.169.4+26.4.1.
+
+### What changed
+
+The Metal backend and shader loader now use the 26.4 render passes, shader compiler and packed terrain buffers. This fixes the stretched triangles and missing terrain seen with the old face grouping code. Tests covered loading a single-player world with Cadence Lite, switching shaders off and exiting.
+
+### Known limitations
+
+- The old custom mesher, face grouping, distant shadow proxies, native networking and Apple audio optimizations are disabled. Hi-Z culling and frame generation default to off.
+- The shader path skips the new sky blit. Packed terrain lacks per-block shader IDs, so other packs may show sky, material or lighting differences. Only Cadence Lite was tested.
+- Multi-subpass rendering and standalone stencil clears are unsupported.
+
+### Build the two modules
+
+Use JDK 25 on an Apple Silicon Mac with Xcode installed.
+
+```sh
+./gradlew :metal:jar :shaders:jar
+```
+
+The JARs are written to `metal/build/libs` and `shaders/build/libs`. The upstream documentation below describes the earlier 26.3 release. Its benchmarks and single-JAR installation instructions apply to that version.
+
+---
+
 # Cadence
 
 Cadence replaces Minecraft's OpenGL renderer with Apple Metal and runs shader packs on it. It is one mod in place of the

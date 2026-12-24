@@ -3,7 +3,7 @@ package dev.cadence.shaders.runtime;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import dev.cadence.scene.SceneExtractionRequest;
@@ -467,12 +467,12 @@ public final class ShadowRenderer {
       }
       var minecraft = Minecraft.getInstance();
       var atlas =
-          minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).getTextureView();
+          minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
       var sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
       RenderSystem.setShaderFog(terrainFog);
       try (ShaderRenderPass pass = new ShaderRenderPass(runtime)) {
         RenderSystem.bindDefaultUniforms(pass);
-        chunks.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, sampler, atlas, false);
+        chunks.renderGroup(ChunkSectionLayerGroup.OPAQUE, pass, sampler, atlas, null, false, false);
         if (proxyFrame)
           proxies.draw(
               pass,
@@ -484,7 +484,7 @@ public final class ShadowRenderer {
         pass.suspend();
         if (runtime.programs().readsSampler("shadowtex1")) runtime.targets().copyShadowDepth();
         if (!runtime.programs().properties.get("shadow.translucent", "true").equals("false")) {
-          chunks.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, pass, sampler, atlas, false);
+          chunks.renderGroup(ChunkSectionLayerGroup.TRANSLUCENT, pass, sampler, atlas, null, false, false);
           features.executeTranslucent(pass);
           features.executeTranslucentAfterTerrain(pass);
         }

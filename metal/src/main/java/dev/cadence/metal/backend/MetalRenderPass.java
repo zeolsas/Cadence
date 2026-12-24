@@ -333,6 +333,7 @@ final class MetalRenderPass implements RenderPassBackend {
 					this.encoder.releaseLater(handle);
 					return handle;
 				});
+				if (view==0) throw new IllegalStateException("No view "+slice);
 				Native.texture(this.enc, i, view, 0);
 			}
 		}
@@ -432,4 +433,7 @@ final class MetalRenderPass implements RenderPassBackend {
 	@Override
 	public void writeTimestamp(GpuQueryPool pool, int index) {
 	}
+    @Override public void setViewport(int x, int y, int w, int h) { Native.viewport(this.enc, x,y,w,h); }
+    @Override public void nextSubpass() { throw new UnsupportedOperationException("Metal multi-subpass"); }
+
 }

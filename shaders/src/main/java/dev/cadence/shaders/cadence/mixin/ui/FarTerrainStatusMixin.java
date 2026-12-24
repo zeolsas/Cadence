@@ -20,7 +20,7 @@ abstract class FarTerrainStatusMixin {
 	@Shadow public abstract boolean isHidden();
 
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
-	private void cadence$farTerrainStatus(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+	private void cadence$farTerrainStatus(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (!dev.cadence.shaders.cadence.render.DistantTerrain.available() || this.isHidden()) return;
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.getDebugOverlay().showDebugScreen() || !dev.cadence.shaders.cadence.ui.FarTerrainScreen.progressLine()) return;

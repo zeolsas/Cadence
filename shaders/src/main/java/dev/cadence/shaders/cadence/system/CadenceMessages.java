@@ -78,7 +78,7 @@ public final class CadenceMessages {
 		if (c.startsWith("/")) c = c.substring(1);
 		if (!c.equals("cadence") && !c.startsWith("cadence ")) return false;
 		// (a server with its own /cadence command, another mod's: everything but Cadence's two exact commands goes to it)
-		boolean serverHasIt = connection != null && connection.getCommands().getRoot().getChild("cadence") != null;
+		boolean serverHasIt = connection != null && connection.commandSuggestions().dumpReport().toString().contains("\"cadence\"");
 		if (serverHasIt && !c.equals("cadence messages off") && !c.equals("cadence messages on")) return false;
 		switch (c) {
 			case "cadence messages off" -> {

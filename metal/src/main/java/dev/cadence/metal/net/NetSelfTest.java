@@ -16,7 +16,7 @@ import net.minecraft.network.CipherEncoder;
 import net.minecraft.network.CompressionDecoder;
 import net.minecraft.network.CompressionEncoder;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.util.Crypt;
+import net.minecraft.util.crypto.StreamCryptoUtils;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 
@@ -88,7 +88,7 @@ public final class NetSelfTest {
 		g.init(128);
 		SecretKey key = g.generateKey();
 		// the server's side: one encrypted stream of all payloads
-		EmbeddedChannel enc = new EmbeddedChannel(new CipherEncoder(Crypt.getCipher(Cipher.ENCRYPT_MODE, key)));
+		EmbeddedChannel enc = new EmbeddedChannel(new CipherEncoder(StreamCryptoUtils.getCipher(Cipher.ENCRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(key.getEncoded()))));
 		ByteBuf stream = Unpooled.buffer();
 		for (byte[] p : payloads) {
 			enc.writeOutbound(Unpooled.wrappedBuffer(p));
@@ -102,9 +102,9 @@ public final class NetSelfTest {
 			int n = Math.min(stream.readableBytes(), r.nextInt(4) == 0 ? 1 + r.nextInt(40) : 1 + r.nextInt(65536));
 			pieces.add(stream.readRetainedSlice(n));
 		}
-		CipherDecoder fast = FastNet.decoder(Crypt.getCipher(Cipher.DECRYPT_MODE, key));
+		CipherDecoder fast = FastNet.decoder(StreamCryptoUtils.getCipher(Cipher.DECRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(key.getEncoded())));
 		if (!(fast instanceof FastDecrypt)) return "decryption: native stage unavailable";
-		byte[] vanilla = concat(decodeAll(new CipherDecoder(Crypt.getCipher(Cipher.DECRYPT_MODE, key)), pieces, 1));
+		byte[] vanilla = concat(decodeAll(new CipherDecoder(StreamCryptoUtils.getCipher(Cipher.DECRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(key.getEncoded()))), pieces, 1));
 		byte[] ours = concat(decodeAll(fast, pieces, 1));
 		if (!java.util.Arrays.equals(vanilla, ours)) return "decryption DIFFERS";
 		long bytes = vanilla.length;
@@ -114,8 +114,8 @@ public final class NetSelfTest {
 		while (stream.isReadable()) big.add(stream.readRetainedSlice(Math.min(stream.readableBytes(), 65536)));
 		long tv = 0, tn = 0;
 		for (int round = 0; round < 10; round++) {
-			tv += time(new CipherDecoder(Crypt.getCipher(Cipher.DECRYPT_MODE, key)), big, 1);
-			tn += time(FastNet.decoder(Crypt.getCipher(Cipher.DECRYPT_MODE, key)), big, 1);
+			tv += time(new CipherDecoder(StreamCryptoUtils.getCipher(Cipher.DECRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(key.getEncoded()))), big, 1);
+			tn += time(FastNet.decoder(StreamCryptoUtils.getCipher(Cipher.DECRYPT_MODE, key, new javax.crypto.spec.IvParameterSpec(key.getEncoded()))), big, 1);
 		}
 		for (ByteBuf p : pieces) p.release();
 		for (ByteBuf p : big) p.release();

@@ -44,7 +44,8 @@ final class LodCacheDir {
 				if (colon > 0) address = address.substring(0, colon);
 			}
 			String legacy = "servers/" + safe(address);
-			long seed = level.getBiomeManager() instanceof dev.cadence.metal.mixin.lod.LodBiomeSeedAccess a ? a.cadence$biomeZoomSeed() : 0;
+			// 26.4 no longer exposes the server biome seed. Keep unrelated sessions isolated.
+		long seed = Integer.toUnsignedLong(System.identityHashCode(level));
 			save = migrate(root, legacy, legacy + "-" + Long.toHexString(seed));
 		}
 		var id = level.dimension().identifier();

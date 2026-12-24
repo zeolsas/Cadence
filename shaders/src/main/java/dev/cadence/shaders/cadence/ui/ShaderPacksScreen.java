@@ -280,7 +280,8 @@ public final class ShaderPacksScreen extends OptionsSubScreen {
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float partial) {
+		public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+			int mouseX = g.mouseX(), mouseY = g.mouseY();
 			int x = this.getContentX() + 3, y = this.getContentY() + 2, w = this.getContentWidth() - 6;
 			var font = ShaderPacksScreen.this.font;
 			if (this.pack == null) {

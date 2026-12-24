@@ -8,8 +8,8 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.AddressMode;
@@ -84,7 +84,7 @@ public final class PackDepthMerge implements AutoCloseable {
 
             public void close() {}
           };
-      pipeline = device.compilePipeline(description, source, Runnable::run).join().finishCompile();
+      pipeline = com.mojang.blaze3d.systems.RenderSystem.getPipelineBuilder().compilePipeline(description, dev.cadence.metal.backend.PassLayout.builder(() -> "Depth merge").depth(com.mojang.renderpearl.api.GpuFormat.D32_FLOAT).subpass(), source, Runnable::run).join().finishCompile();
       if (pipeline == null)
         throw new IllegalStateException("Depth merge pipeline compilation failed");
     } catch (RuntimeException failure) {
@@ -98,7 +98,7 @@ public final class PackDepthMerge implements AutoCloseable {
     targets.ensureDefined(targets.depth(0));
     targets.ensureDefined(targets.depth(1));
     var descriptor =
-        RenderPassDescriptor.builder(() -> "Shader-pack hand depth merge")
+        dev.cadence.metal.backend.PassLayout.builder(() -> "Shader-pack hand depth merge")
             .withDepthAttachment(targets.depthMergeTarget().level(0), OptionalDouble.of(1))
             .build();
     try (var pass = device.createCommandEncoder().createRenderPass(descriptor)) {

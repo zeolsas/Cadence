@@ -7,8 +7,8 @@ import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderSource;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.ShaderSource;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import com.mojang.renderpearl.api.textures.AddressMode;
@@ -98,7 +98,7 @@ public final class PackMipmaps implements AutoCloseable {
                     Identifier.fromNamespaceAndPath("cadence_shaders", "mipmap"))
                 .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
                 .withColorTargetState(
-                    new ColorTargetState(Optional.empty(), format, ColorTargetState.WRITE_ALL))
+                    new ColorTargetState(Optional.empty(), ColorTargetState.WRITE_ALL))
                 .withBindGroupLayout(
                     BindGroupLayout.builder()
                         .withUniform("Source", UniformType.COMBINED_IMAGE_SAMPLER)
@@ -118,7 +118,7 @@ public final class PackMipmaps implements AutoCloseable {
               public void close() {}
             };
         CompiledRenderPipeline compiled =
-            device.compilePipeline(pipeline, source, Runnable::run).join().finishCompile();
+            com.mojang.blaze3d.systems.RenderSystem.getPipelineBuilder().compilePipeline(pipeline, com.mojang.renderpearl.api.pipeline.RenderPassLayout.simple("Cadence", format, 1).subpass(0), source, Runnable::run).join().finishCompile();
         if (compiled == null)
           throw new IllegalStateException("Mipmap pipeline compilation failed for " + format);
         pipelines.put(format, compiled);
@@ -166,7 +166,7 @@ public final class PackMipmaps implements AutoCloseable {
       try (var pass =
           encoder.createRenderPass(
               () -> "Shader-pack mip " + destination,
-              texture.level(destination),
+              dev.cadence.metal.backend.PassLayout.single(texture.level(destination)), texture.level(destination),
               Optional.of(new org.joml.Vector4f()))) {
         pass.setPipeline(pipeline);
         pass.setUniform("Source", texture.level(destination - 1), sampler);
@@ -185,7 +185,7 @@ public final class PackMipmaps implements AutoCloseable {
     if (pipeline == null || source.texture.getFormat() != destination.texture.getFormat()) return false;
     var encoder = device.createCommandEncoder();
     try (var pass =
-        encoder.createRenderPass(() -> "Shader-pack history rescale", destination.level(0), Optional.empty())) {
+        encoder.createRenderPass(() -> "Shader-pack history rescale", dev.cadence.metal.backend.PassLayout.single(destination.level(0)), destination.level(0), Optional.empty())) {
       pass.setPipeline(pipeline);
       pass.setUniform("Source", source.level(0), sampler);
       pass.draw(3, 1, 0, 0);

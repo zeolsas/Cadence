@@ -42,7 +42,7 @@ public final class PbrAtlas implements AutoCloseable {
   }
 
   public void refresh(TextureAtlas atlas, ResourceManager manager) throws IOException {
-    GpuTexture next = atlas.getTextureView().texture();
+    GpuTexture next = atlas.getTexture().texture();
     if (next == source && manager == resources) return;
     closeTextures();
     source = next;

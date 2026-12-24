@@ -32,8 +32,8 @@ public class CadenceConfirmScreen extends ConfirmScreen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-		super.extractBackground(graphics, mouseX, mouseY, partial);
+	public void extractBackground(GuiGraphicsExtractor graphics) {
+		super.extractBackground(graphics);
 		if (this.minecraft != null && this.minecraft.level != null) graphics.fill(0, 0, this.width, this.height, 0xB0101014);
 	}
 }

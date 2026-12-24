@@ -153,7 +153,7 @@ public final class CadenceSelfTest {
 					// "audio": the sound engine in use and, on Apple's, its voices: made, playing, rendering (their audio advancing)
 					int[] a = dev.cadence.metal.audio.AppleAudio.stats();
 					LOGGER.info("[selftest] audio: apple {} | voices {} playing {} rendering {} engine running {} restarts {} | {}",
-						dev.cadence.metal.audio.AppleAudio.running(), a[0], a[1], a[4], a[3], a[2], mc.getSoundManager().getChannelDebugString());
+						dev.cadence.metal.audio.AppleAudio.running(), a[0], a[1], a[4], a[3], a[2], mc.getSoundManager().toString());
 				} else if (lower.startsWith("sound=") || lower.startsWith("disc=")) {
 					// "sound=ID[:DX]": a sound played on the client at the player (DX blocks east), "disc=ID": a jukebox song there
 					// (a streamed sound); the play result, then the engine's voices 300 ms later
@@ -174,7 +174,7 @@ public final class CadenceSelfTest {
 					});
 					sleep(300);
 					int[] st = dev.cadence.metal.audio.AppleAudio.stats();
-					LOGGER.info("[selftest] sound {}: voices {} playing {} rendering {} | {}", id, st[0], st[1], st[4], mc.getSoundManager().getChannelDebugString());
+					LOGGER.info("[selftest] sound {}: voices {} playing {} rendering {} | {}", id, st[0], st[1], st[4], mc.getSoundManager().toString());
 				} else if (lower.startsWith("soundstorm=")) {
 					// "soundstorm=N:S": for S seconds, N zombie sounds a tick at random spots within 16 blocks (a horde on a
 					// server); then the worst gap between the render thread's turns and the frames over 100 ms
@@ -203,7 +203,7 @@ public final class CadenceSelfTest {
 					sleep(500);
 					int[] st = dev.cadence.metal.audio.AppleAudio.stats();
 					LOGGER.info("[selftest] soundstorm {} a tick: worst render-thread gap {} ms, {} gaps over 100 ms in {} turns | voices {} playing {} | {}",
-						n, worst[0] / 1_000_000, over[0], turns[0], st[0], st[1], mc.getSoundManager().getChannelDebugString());
+						n, worst[0] / 1_000_000, over[0], turns[0], st[0], st[1], mc.getSoundManager().toString());
 				} else if (lower.equals("pausesounds") || lower.equals("resumesounds")) {
 					// "pausesounds" / "resumesounds": every sound paused and resumed, as the pause menu does
 					boolean pause = lower.equals("pausesounds");
@@ -1084,7 +1084,7 @@ public final class CadenceSelfTest {
 											counts.addTo(st.getBlock().getDescriptionId(), 1);
 										}
 										for (int b = 0; b < 64; b++)
-											h = 31 * h + section.getNoiseBiome(b & 3, b >> 4, (b >> 2) & 3).unwrapKey().map(k -> k.identifier().hashCode()).orElse(0);
+											h = 31 * h + section.getBiome(b & 3, b >> 4, (b >> 2) & 3).unwrapKey().map(k -> k.identifier().hashCode()).orElse(0);
 									}
 									h = 31 * h + chunk.getBlockEntities().size();
 									all = 31 * all + h;
@@ -1386,7 +1386,7 @@ public final class CadenceSelfTest {
 
 	private static void tipCheck(Minecraft mc, java.util.List<? extends net.minecraft.client.gui.components.events.GuiEventListener> children, int[] n, int screenHeight) {
 		for (var c : children) {
-			if (c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.visible && w.getY() >= 0 && w.getY() + w.getHeight() <= screenHeight) {
+			if (c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.isVisible() && w.getY() >= 0 && w.getY() + w.getHeight() <= screenHeight) {
 				// (a label wider than its button scrolls, so part of it is always hidden)
 				if (w instanceof net.minecraft.client.gui.components.AbstractButton && mc.font.width(w.getMessage()) > w.getWidth() - 4)
 					LOGGER.info("[selftest] tipcheck LABEL TOO WIDE '{}': {} px in a {} px button", w.getMessage().getString(), mc.font.width(w.getMessage()), w.getWidth());

@@ -74,7 +74,7 @@ public final class MemoryProbe {
 				long b = 0;
 				for (var layer : net.minecraft.client.renderer.chunk.ChunkSectionLayer.values()) {
 					var draw = mesh.getSectionDraw(layer);
-					if (draw != null) b += (long) draw.indexCount() / 6 * 4 * layer.vertexFormat().getVertexSize();
+					if (draw != null) b += (long) draw.indexCount() / 6 * layer.vertexBufferFaceSize();
 				}
 				if (b == 0) continue;
 				var origin = section.getRenderOrigin();
@@ -107,7 +107,7 @@ public final class MemoryProbe {
 					long b = 0;
 					for (var layer : net.minecraft.client.renderer.chunk.ChunkSectionLayer.values()) {
 						var draw = mesh.getSectionDraw(layer);
-						if (draw != null) b += (long) draw.indexCount() / 6 * 4 * layer.vertexFormat().getVertexSize();
+						if (draw != null) b += (long) draw.indexCount() / 6 * layer.vertexBufferFaceSize();
 					}
 					if (b == 0) continue;
 					int k = LightReach.isNeeded(needed, area, section.getRenderOrigin()) ? 0 : 1;

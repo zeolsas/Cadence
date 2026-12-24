@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class FrameGenCameraMixin {
 	@Inject(method = "render", at = @At("HEAD"))
 	private void cadence$fgCamera(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog,
-		Vector4f fogColor, boolean shouldRenderSky, boolean consistentDepthRequired, CallbackInfo ci) {
+		boolean consistentDepthRequired, CallbackInfo ci) {
 		FrameGen.camera(cameraState.pos.x, cameraState.pos.y, cameraState.pos.z, cameraState.viewRotationMatrix);
 	}
 }

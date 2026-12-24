@@ -87,7 +87,7 @@ public final class CompileQueue {
 	}
 
 	private static boolean cancelled(SectionTask task) {
-		return ((SectionTaskAccessor) task).cadence$isCancelled().get();
+		return ((SectionTaskAccessor) task).cadence$isCancelled();
 	}
 
 	private static final class Entry {

@@ -2,14 +2,14 @@
 package dev.cadence.metal.mixin.own;
 
 import dev.cadence.metal.backend.FrameLog;
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.resources.model.sprite.AtlasManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Measurement only (-Dcadence.own.int.frameLog): the texture manager's tick (texture animations) in the frame it runs in. */
-@Mixin(TextureManager.class)
+@Mixin(AtlasManager.class)
 public class FrameLogTexturesMixin {
 	@Inject(method = "tick", at = @At("HEAD"))
 	private void cadence$frameLogTexturesHead(CallbackInfo ci) {

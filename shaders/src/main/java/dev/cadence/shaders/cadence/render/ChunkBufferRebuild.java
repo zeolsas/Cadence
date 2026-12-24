@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 /**
  * Cadence: rebuilds the chunk dispatcher's per-layer GPU buffers ("uber buffers") for a new terrain vertex size, in place.
  *
- * <p>Each layer's vertex buffer aligns its allocations to the vertex size of {@code layer.pipeline(false)} as it was when the
+ * <p>Each layer's vertex buffer aligns its allocations to the vertex size of {@code layer.pipeline(false, false, false, false, null, false)} as it was when the
  * dispatcher was made (SectionRenderDispatcher.lambda$new$0): 128 MB heaps aligned to the vertex size, 32 MB index heaps
  * aligned to 8. A shader pack changes the terrain vertex size, so after a live switch the old buffers misplace every new
  * mesh (each draw's base vertex is offset / vertex size). Disposing the whole dispatcher instead left the world empty, so this
@@ -31,7 +31,8 @@ public final class ChunkBufferRebuild {
 
 	/** The next chunk reload rebuilds the buffers. */
 	public static void request() {
-		pending = true;
+		// Packed face records keep the same alignment across pack switches.
+		pending = !ChunkSectionLayer.SOLID.pipeline(false, false, false, false, null, false).getShaderDefines().values().containsKey("PER_FACE_INCREMENT");
 	}
 
 	/** Called from invalidateCompiledGeometry after releaseAllBuffers and clearCompileQueue. */
@@ -55,7 +56,7 @@ public final class ChunkBufferRebuild {
 			indexOf.setAccessible(true);
 			StringBuilder sizes = new StringBuilder();
 			for (ChunkSectionLayer layer : ChunkSectionLayer.values()) {
-				int vertexSize = layer.pipeline(false).getVertexFormatBinding(0).getVertexSize();
+				int vertexSize = layer.pipeline(false, false, false, false, null, false).getVertexFormatBinding(0).getVertexSize();
 				UberGpuBuffer<?> vertex = new UberGpuBuffer<>(layer.label(), 32, ChunkHeaps.vertexBytes(), vertexSize, staging);
 				UberGpuBuffer<?> index = new UberGpuBuffer<>(layer.label(), 64, ChunkHeaps.indexBytes(), 8, staging);
 				Object old = map.put(layer, make.newInstance(vertex, index));

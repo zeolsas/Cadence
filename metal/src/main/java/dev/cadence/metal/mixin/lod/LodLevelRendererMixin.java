@@ -17,13 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class LodLevelRendererMixin {
 	@Inject(method = "render", at = @At("HEAD"))
 	private void cadence$lodBegin(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog,
-		Vector4f fogColor, boolean shouldRenderSky, boolean consistentDepthRequired, CallbackInfo ci) {
+		boolean consistentDepthRequired, CallbackInfo ci) {
 		Lod.beginLevel(cameraState);
 	}
 
 	@Inject(method = "render", at = @At("RETURN"))
 	private void cadence$lodEnd(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog,
-		Vector4f fogColor, boolean shouldRenderSky, boolean consistentDepthRequired, CallbackInfo ci) {
+		boolean consistentDepthRequired, CallbackInfo ci) {
 		Lod.endLevel();
 	}
 

@@ -216,6 +216,6 @@ abstract class ModelCubeWriteMixin {
 
 	/** BufferBuilder.normalIntValue: clamp to [-1, 1], times 127, to int, low byte. */
 	private static byte cadence$normal(float f) {
-		return (byte) (((int) (Mth.clamp(f, -1.0F, 1.0F) * 127.0F)) & 255);
+		return (byte) (((int) (Math.clamp(f, -1.0F, 1.0F) * 127.0F)) & 255);
 	}
 }

@@ -4,13 +4,13 @@ package dev.cadence.shaders.geometry;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
-import net.minecraft.client.renderer.oit.OitPipelineSet;
+
 import net.minecraft.resources.Identifier;
 
 /** Retains the real model normals already supplied by vanilla's dynamic block mesher. */
@@ -27,7 +27,6 @@ public final class DynamicBlockGeometry {
           .build();
 
   private static final Map<RenderPipeline, RenderPipeline> PIPELINES = new IdentityHashMap<>();
-  private static final Map<OitPipelineSet, OitPipelineSet> OIT_PIPELINES = new IdentityHashMap<>();
 
   private DynamicBlockGeometry() {}
 
@@ -41,19 +40,7 @@ public final class DynamicBlockGeometry {
     return needsNormals(original) ? PIPELINES.computeIfAbsent(original, DynamicBlockGeometry::extend) : null;
   }
 
-  public static synchronized OitPipelineSet pipelines(OitPipelineSet original) {
-    if (original == null || !TerrainShaderGeometry.isEnabled()) return original;
-    if (!needsNormals(original.depthBoundsPipeline())
-        && !needsNormals(original.transmittancePipeline())
-        && !needsNormals(original.accumulatePipeline())) return original;
-    return OIT_PIPELINES.computeIfAbsent(
-        original,
-        source ->
-            new OitPipelineSet(
-                pipeline(source.depthBoundsPipeline()),
-                pipeline(source.transmittancePipeline()),
-                pipeline(source.accumulatePipeline())));
-  }
+
 
   private static boolean needsNormals(RenderPipeline pipeline) {
     Identifier shader = pipeline.getShaders().get(ShaderType.VERTEX);

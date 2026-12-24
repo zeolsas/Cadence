@@ -30,7 +30,7 @@ public final class ShaderRenderPass implements RenderPass {
   private final ShaderRuntime runtime;
   private final Map<String, GpuBufferSlice> buffers = new LinkedHashMap<>();
   private final Map<String, TextureBinding> textures = new LinkedHashMap<>();
-  private final GpuBufferSlice[] vertices = new GpuBufferSlice[MAX_VERTEX_BUFFERS];
+  private final GpuBufferSlice[] vertices = new GpuBufferSlice[com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline.CreateInfo.MAX_VERTEX_BUFFERS];
   private final List<Supplier<String>> groups = new ArrayList<>();
   private GpuBuffer index;
   private IndexType indexType;
@@ -49,7 +49,13 @@ public final class ShaderRenderPass implements RenderPass {
       java.util.Set.of(System.getProperty("cadence.shaders.skipPrograms", "").split(",")).stream()
           .filter(n -> !n.isBlank()).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
+  private final com.mojang.renderpearl.api.pipeline.RenderPassLayout sourceLayout;
   public ShaderRenderPass(ShaderRuntime runtime) {
+    this(runtime, com.mojang.renderpearl.api.pipeline.RenderPassLayout.simple("Shadow", com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, 1, com.mojang.renderpearl.api.GpuFormat.D32_FLOAT));
+  }
+
+  public ShaderRenderPass(ShaderRuntime runtime, com.mojang.renderpearl.api.pipeline.RenderPassLayout layout) {
+    sourceLayout = layout;
     this.runtime = runtime;
     runtime.opened(this);
   }
@@ -128,7 +134,7 @@ public final class ShaderRenderPass implements RenderPass {
     PackPipeline next;
     try {
       var description = OriginalPipelines.get(original);
-      skipDraw = runtime.isShadow() && ShadowRenderer.skipPipeline(description);
+      skipDraw = description.getLocation().getPath().endsWith("/blit_sky") || runtime.isShadow() && ShadowRenderer.skipPipeline(description);
       if (skipDraw) return;
       next = runtime.pipeline(description);
     } catch (RuntimeException failure) {
@@ -269,10 +275,10 @@ public final class ShaderRenderPass implements RenderPass {
 
   @Override
   public <T> void drawMultipleIndexed(
-      Collection<Draw<T>> a, GpuBuffer b, IndexType c, Collection<String> d, T e) {
+      Collection<Draw<T>> a, Collection<String> d, T e) {
     if (!skipDraw)
       try {
-        ready().drawMultipleIndexed(a, b, c, d, e);
+        ready().drawMultipleIndexed(a, d, e);
       } catch (RuntimeException failure) {
         failed(failure);
       }
@@ -325,4 +331,10 @@ public final class ShaderRenderPass implements RenderPass {
     closed = true;
     runtime.closed(this);
   }
+  @Override public com.mojang.renderpearl.api.pipeline.RenderPassLayout layout() { return sourceLayout; }
+  @Override public com.mojang.renderpearl.api.pipeline.RenderPassLayout.Subpass activeSubpass() { return sourceLayout.subpass(0); }
+  @Override public void nextSubpass() { ready().nextSubpass(); }
+  @Override public void setViewport(int x, int y, int w, int h) { ready().setViewport(x,y,w,h); }
+  @Override public void setUniform(String name, GpuTextureView texture) { ready().setUniform(name, texture); }
+
 }

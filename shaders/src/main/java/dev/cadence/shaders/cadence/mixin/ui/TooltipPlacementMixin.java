@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(WidgetTooltipHolder.class)
 public abstract class TooltipPlacementMixin {
 	@Inject(method = "createTooltipPositioner", at = @At("HEAD"), cancellable = true)
-	private void cadence$place(ScreenRectangle widget, boolean hovered, boolean focused, CallbackInfoReturnable<ClientTooltipPositioner> cir) {
+	private void cadence$place(ScreenRectangle widget, boolean hovered, boolean focused, boolean extra, CallbackInfoReturnable<ClientTooltipPositioner> cir) {
 		cir.setReturnValue(TooltipPlacement.around(widget, !hovered && focused && Minecraft.getInstance().getLastInputType().isKeyboard()));
 	}
 

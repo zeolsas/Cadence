@@ -21,7 +21,7 @@ public class OwnAnimCopyMixin {
 		AnimCopy.afterVanilla((TextureAtlas) (Object) this);
 	}
 
-	@Inject(method = "tick", at = @At("RETURN"))
+	@Inject(method = "cycleAnimationFrames", at = @At("RETURN"))
 	private void cadence$animHash(CallbackInfo ci) {
 		AnimCopy.ticked((TextureAtlas) (Object) this);
 	}

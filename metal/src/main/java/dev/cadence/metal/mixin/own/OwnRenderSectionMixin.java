@@ -75,11 +75,11 @@ abstract class OwnRenderSectionMixin {
 		this.this$0.lock();
 		try {
 			// OwnLife (-Dcadence.own.int.lifeFix): a compile cancelled by a reset or a newer compile doesn't publish; its mesh is released
-			java.util.concurrent.atomic.AtomicBoolean cancelled = null;
+			java.util.function.BooleanSupplier cancelled = null;
 			SectionMesh prev = null;
 			if (dev.cadence.metal.own.OwnLife.ON) {
 				Object task = dev.cadence.metal.own.OwnLife.task();
-				cancelled = task instanceof OwnIntSectionTaskAccess t ? t.cadence$cancelled() : null;
+				cancelled = task instanceof OwnIntSectionTaskAccess t ? t::cadence$cancelled : null;
 				if (dev.cadence.metal.own.OwnLife.preStore((SectionRenderDispatcher.RenderSection) (Object) this, key, layer, cancelled)) {
 					this.releaseSectionMesh(key);
 					cir.setReturnValue(true);

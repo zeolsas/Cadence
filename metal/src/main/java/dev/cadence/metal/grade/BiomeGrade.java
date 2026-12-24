@@ -123,7 +123,7 @@ public final class BiomeGrade {
 		double t = (lv.getDefaultClockTime() % 24000L) / 24000.0;
 		float sun = nether || end ? 0f : (float) Math.cos(2 * Math.PI * (t - 0.25));
 		float sky = nether || end ? 1f : lv.getBrightness(LightLayer.SKY, pos) / 15f;
-		boolean underwater = mc.gameRenderer.mainCamera().getFluidInCamera() == FogType.WATER;
+		boolean underwater = mc.gameRenderer.mainCamera().getFogType() == FogType.WATER;
 		return GradeNet.input(biome.getBaseTemperature(), biome.hasPrecipitation(), grass, water, nether, end, sun, lv.getRainLevel(1f),
 			lv.getThunderLevel(1f), sky, underwater);
 	}

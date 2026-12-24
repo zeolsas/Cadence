@@ -1,8 +1,8 @@
 package dev.cadence.metal.backend;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.backend.api.BackendRenderPipeline.CreateInfo;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline.CreateInfo;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
@@ -172,8 +172,7 @@ public final class NativeShaders {
 		Map<String, List<RenderPipeline>> m = byName;
 		if (m != null) return m;
 		m = new HashMap<>();
-		for (RenderPipeline p : RenderPipelines.requiredPipelines()) m.computeIfAbsent(p.getLocation().toString(), k -> new java.util.ArrayList<>()).add(p);
-		for (RenderPipeline p : RenderPipelines.optionalPipelines()) m.computeIfAbsent(p.getLocation().toString(), k -> new java.util.ArrayList<>()).add(p);
+		for (RenderPipeline p : RenderPipelines.staticPipelinesToPrecompile().map(com.mojang.blaze3d.pipeline.PipelineCache.Key::pipeline).toList()) m.computeIfAbsent(p.getLocation().toString(), k -> new java.util.ArrayList<>()).add(p);
 		return byName = m;
 	}
 

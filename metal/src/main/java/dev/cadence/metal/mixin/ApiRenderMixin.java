@@ -20,25 +20,25 @@ abstract class ApiRenderMixin {
 
 	@Inject(method = "render", at = @At("HEAD"))
 	private void cadence$apiCamera(com.mojang.blaze3d.resource.GraphicsResourceAllocator resources, boolean renderOutline, CameraRenderState camera,
-		com.mojang.renderpearl.api.buffers.GpuBufferSlice terrainFog, org.joml.Vector4f fogColor, boolean sky, boolean consistentDepth, CallbackInfo ci) {
+		com.mojang.renderpearl.api.buffers.GpuBufferSlice terrainFog, boolean consistentDepth, CallbackInfo ci) {
 		cadence$camera = camera;
 	}
 
 	@Inject(method = "executeSolid", at = @At("RETURN"))
-	private void cadence$apiOpaque(net.minecraft.client.renderer.chunk.ChunkSectionsToRender chunks,
-		net.minecraft.client.renderer.feature.FeatureRenderDispatcher.PreparedFrame features, RenderPass pass, CallbackInfo ci) {
+	private void cadence$apiOpaque(net.minecraft.client.renderer.chunk.ChunkSectionsToRender chunks, net.minecraft.client.renderer.chunk.ChunkSectionsToRender.ImprovedFogTextures fog,
+		net.minecraft.client.renderer.feature.FeatureRenderDispatcher.PreparedFrame features, RenderPass pass, boolean mask, CallbackInfo ci) {
 		if (ApiHooks.wanted(RenderStage.AFTER_OPAQUE)) cadence$fire(RenderStage.AFTER_OPAQUE, pass);
 	}
 
 	@Inject(method = "executeClassicTransparency", at = @At("RETURN"))
-	private void cadence$apiTranslucent(net.minecraft.client.renderer.chunk.ChunkSectionsToRender chunks,
-		net.minecraft.client.renderer.feature.FeatureRenderDispatcher.PreparedFrame features, RenderPass pass, CallbackInfo ci) {
+	private void cadence$apiTranslucent(net.minecraft.client.renderer.chunk.ChunkSectionsToRender chunks, net.minecraft.client.renderer.chunk.ChunkSectionsToRender.ImprovedFogTextures fog,
+		net.minecraft.client.renderer.feature.FeatureRenderDispatcher.PreparedFrame features, RenderPass pass, boolean mask, CallbackInfo ci) {
 		if (ApiHooks.wanted(RenderStage.AFTER_TRANSLUCENT)) cadence$fire(RenderStage.AFTER_TRANSLUCENT, pass);
 	}
 
 	@Inject(method = "render", at = @At("RETURN"))
 	private void cadence$apiLevel(com.mojang.blaze3d.resource.GraphicsResourceAllocator resources, boolean renderOutline, CameraRenderState camera,
-		com.mojang.renderpearl.api.buffers.GpuBufferSlice terrainFog, org.joml.Vector4f fogColor, boolean sky, boolean consistentDepth, CallbackInfo ci) {
+		com.mojang.renderpearl.api.buffers.GpuBufferSlice terrainFog, boolean consistentDepth, CallbackInfo ci) {
 		if (ApiHooks.wanted(RenderStage.AFTER_LEVEL)) cadence$fire(RenderStage.AFTER_LEVEL, null);
 	}
 

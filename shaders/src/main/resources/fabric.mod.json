@@ -40,7 +40,7 @@
   ],
   "depends": {
     "fabricloader": ">=0.19.3",
-    "minecraft": "~26.3",
+    "minecraft": ["26.4", "26.4.1"],
     "java": ">=25",
     "cadence": ">=0.4.0-beta.2"
   },

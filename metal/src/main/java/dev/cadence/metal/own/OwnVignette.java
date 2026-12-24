@@ -3,7 +3,7 @@ package dev.cadence.metal.own;
 
 import com.mojang.renderpearl.api.pipeline.BlendFactor;
 import com.mojang.renderpearl.api.pipeline.BlendOp;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import java.util.Map;
 import java.io.InputStream;
@@ -11,7 +11,7 @@ import java.security.MessageDigest;
 import java.util.HexFormat;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /** Exact opt-in removal of a HUD vignette whose packed RGB is zero. No texture-dependent or rounded-positive-source skip. */
@@ -36,7 +36,7 @@ public final class OwnVignette {
 	/** The two vanilla shaders contain their uniform declarations inline: there are no unverified includes. */
 	public static void shadersApplied() {
 		if (!CHECK) return;
-		RenderPipeline candidate = RenderPipelines.VIGNETTE;
+		RenderPipeline candidate = net.minecraft.client.gui.GuiPipeline.VIGNETTE.pipeline();
 		boolean vanillaShaders = candidate.getShaderDefines().isEmpty() && candidate.getShaders().size() == 2
 			&& candidate.getShaders().values().stream().allMatch(SHADER::equals)
 			&& !candidate.getVertexFormatBindings().isEmpty() && candidate.getVertexFormatBinding(0) == DefaultVertexFormat.POSITION_TEX_COLOR

@@ -65,7 +65,7 @@ public final class MaterialAtlas implements AutoCloseable {
   }
 
   public void refresh(TextureAtlas original, ResourceManager manager) throws IOException {
-    GpuTexture nextSource = original.getTextureView().texture();
+    GpuTexture nextSource = original.getTexture().texture();
     if (source == nextSource && resources == manager) return;
     int width = nextSource.getWidth(0), height = nextSource.getHeight(0);
     if ((long) width * height > 16_777_216L)

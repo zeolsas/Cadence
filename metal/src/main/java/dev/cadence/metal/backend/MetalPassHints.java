@@ -38,8 +38,8 @@ public final class MetalPassHints {
     Scope scope = CURRENT.get();
     if (scope == null || scope.consumed || scope.descriptor != descriptor) return 0;
     scope.consumed = true;
-    if (descriptor.depthAttachment() != null) return 0;
-    var attachments = descriptor.colorAttachments();
+    if (dev.cadence.metal.backend.PassLayout.depthAttachment(descriptor) != null) return 0;
+    var attachments = dev.cadence.metal.backend.PassLayout.colorAttachments(descriptor);
     if (attachments.size() > 8) return 0;
     int width = 0, height = 0;
     for (var attachment : attachments) {
@@ -60,7 +60,7 @@ public final class MetalPassHints {
     int valid = 0;
     for (int i = 0; i < attachments.size(); i++) {
       var attachment = attachments.get(i);
-      if (attachment != null && attachment.clearValue().isEmpty()) valid |= 1 << i;
+      if (attachment != null && attachment.clearValue() == null) valid |= 1 << i;
     }
     return scope.mask & valid;
   }

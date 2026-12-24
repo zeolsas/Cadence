@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.biome.NoiseBiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.WorldGenerationContext;
+
 import net.minecraft.world.level.levelgen.densityfunction.DensityBuffer;
 import net.minecraft.world.level.levelgen.densityfunction.DensityFunction;
 import net.minecraft.world.level.levelgen.densityfunction.DensitySampler;
@@ -33,7 +33,7 @@ import net.minecraft.world.level.levelgen.densityfunction.DensityFunctions;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.densityfunction.generator.ConstantFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.BinaryFunction;
-import net.minecraft.world.level.levelgen.densityfunction.op.InterpolatedFunction;
+import net.minecraft.world.level.levelgen.densityfunction.op.upscale.UpscaleFunction;
 import net.minecraft.world.level.levelgen.densityfunction.op.UnaryFunction;
 import net.minecraft.world.level.levelgen.material.MaterialRuleContext;
 import net.minecraft.world.level.levelgen.material.rule.RuleEvaluator;
@@ -102,8 +102,8 @@ final class LodNoise {
 		for (int guard = 0; guard < 64; guard++) {
 			if (f instanceof DensityFunctions.HolderHolder h) {
 				f = h.function().value();
-			} else if (f instanceof InterpolatedFunction i) {
-				return new Split(i.input(), i.cellSizeXz(), i.cellSizeY(), carvers);
+			} else if (f instanceof UpscaleFunction i) {
+				return new Split(i.input(), i.x().cellSize(), i.y().cellSize(), carvers);
 			} else if (f instanceof UnaryFunction u && u.type() == UnaryFunction.Type.SQUEEZE) {
 				f = u.input();
 			} else if (f instanceof BinaryFunction b && b.type() == BinaryFunction.Type.MUL && b.left() instanceof ConstantFunction c && c.value() > 0) {
@@ -135,7 +135,7 @@ final class LodNoise {
 	final BiomeSource biomes;
 	final @Nullable MultiNoiseBiomeSource multi;
 	final int seaLevel, minY, maxY;
-	final WorldGenerationContext context;
+
 	private final ThreadLocal<Worker> workers;
 	private final BlockState snow = Blocks.SNOW_BLOCK.defaultBlockState(), ice = Blocks.ICE.defaultBlockState(), water = Blocks.WATER.defaultBlockState();
 
@@ -155,7 +155,7 @@ final class LodNoise {
 		final DensitySampler.Bound[] carvers = LodNoise.this.split != null
 			? LodNoise.this.split.carvers().stream().map(this.samplers::get).toArray(DensitySampler.Bound[]::new) : new DensitySampler.Bound[0];
 		final Climate.Sampler climate = LodNoise.this.random.createClimateSampler(this.ctx);
-		final BiomeResolver resolver = LodNoise.this.biomes.createResolver(this.climate);
+		final NoiseBiomeResolver resolver = LodNoise.this.biomes.createResolver(this.climate);
 		float[] columns = new float[0];
 	}
 
@@ -193,7 +193,7 @@ final class LodNoise {
 		this.seaLevel = settings.seaLevel();
 		this.minY = Math.max(level.getMinY(), settings.noiseSettings().minY());
 		this.maxY = Math.min(level.getMaxY(), settings.noiseSettings().minY() + settings.noiseSettings().height() - 1);
-		this.context = new WorldGenerationContext(gen, level);
+
 		this.workers = ThreadLocal.withInitial(Worker::new);
 	}
 
@@ -221,7 +221,7 @@ final class LodNoise {
 	}
 
 	/** This thread's biome resolver (the climate noise, as the game's chunks are filled). */
-	BiomeResolver resolver() {
+	NoiseBiomeResolver resolver() {
 		return this.workers.get().resolver;
 	}
 
@@ -601,10 +601,10 @@ final class LodNoise {
 		// The context's own volume only serves its prefilled lookups (ore veins, deep down, never at a surface) and the preliminary
 		// surface (set per column below): one block. A strided volume here makes interpolated functions expand it to every block.
 		DensityVolume expected = new DensityVolume(1, 1, 1, x0, 0, z0);
-		MaterialRuleContext ctx = LodMaterialContextAccess.create(this.random.surfaceSystem(), this.random, expected, w.samplers, biomeAt, this.context, null);
+		MaterialRuleContext ctx = LodMaterialContextAccess.create(this.random.materialSystem(), this.random, expected, w.samplers, (bx, by, bz) -> biomeAt.apply(new BlockPos(bx,by,bz)), null);
 		LodMaterialContextAccess access = (LodMaterialContextAccess) (Object) ctx;
 		RuleEvaluator rule = this.settings.materialRule().value().compile(ctx);
-		BlockState stone = this.settings.defaultBlock();
+		BlockState stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		short[] h = t.height;
 		short[] ground = t.ground;

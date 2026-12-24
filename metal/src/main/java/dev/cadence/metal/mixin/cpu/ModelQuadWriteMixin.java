@@ -67,7 +67,7 @@ abstract class ModelQuadWriteMixin implements VertexConsumer {
 		this.vertexPointer = base + size * 3L;
 		for (int i = 0; i < 4; i++) {
 			long uv = quad.packedUV(i);
-			int color = instance.getColor(i);
+			int color = net.minecraft.util.ARGB.multiply(instance.getColor(), net.minecraft.util.ARGB.gray(instance.getBrightness(i) / 255f));
 			int light = instance.getLightCoordsWithEmission(i, emission);
 			Vector3f p = matrix.transformPosition(quad.position(i), CADENCE_POSITION);
 			long at = base + (long) size * i;
@@ -91,7 +91,7 @@ abstract class ModelQuadWriteMixin implements VertexConsumer {
 	/** BufferBuilder.normalIntValue: clamp to [-1, 1], times 127, to int, low byte. */
 	@Unique
 	private static byte cadence$normal(float f) {
-		return (byte) (((int) (Mth.clamp(f, -1.0F, 1.0F) * 127.0F)) & 255);
+		return (byte) (((int) (Math.clamp(f, -1.0F, 1.0F) * 127.0F)) & 255);
 	}
 
 	@Unique private static long cadence$verified, cadence$mismatches;

@@ -1,13 +1,13 @@
 package dev.cadence.shaders.cadence.mixin.ui;
 
-import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.resources.model.sprite.AtlasManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Cadence (PackCheck): animated textures (water, lava, fire...) hold still while a pack check compares pictures. */
-@Mixin(TextureManager.class)
+@Mixin(AtlasManager.class)
 public abstract class PackCheckTextureMixin {
 	@Inject(method = "tick", at = @At("HEAD"), cancellable = true)
 	private void cadence$holdAnimations(CallbackInfo ci) {

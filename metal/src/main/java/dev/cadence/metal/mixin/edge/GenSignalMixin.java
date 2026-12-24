@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class GenSignalMixin {
 	// every generation step (never run for a chunk loaded from disk at FULL); chunks saved part-generated, as at the edge of an
 	// explored area, resume at a later step without generateStructureStarts
-	@Inject(method = {"generateStructureStarts", "generateStructureReferences", "generateBiomes", "buildTerrain", "generateFeatures"}, at = @At("HEAD"))
+	@Inject(method = {"generateStructureStarts", "generateStructureReferences", "buildTerrain", "generateFeatures"}, at = @At("HEAD"))
 	private static void cadence$generating(WorldGenContext context, ChunkStep step, StaticCache2D<GenerationChunkHolder> cache, ChunkAccess chunk,
 			CallbackInfoReturnable<CompletableFuture<ChunkAccess>> cir) {
 		if (EdgeCap.ON) EdgeCap.generating(chunk.getPos());

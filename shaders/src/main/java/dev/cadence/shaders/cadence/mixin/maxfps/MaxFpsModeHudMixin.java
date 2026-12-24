@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = Hud.class, priority = 500)
 abstract class MaxFpsModeHudMixin {
 	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-	private void cadence$maxFps(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+	private void cadence$maxFps(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		if (dev.cadence.metal.record.Record.active()) {
 			// (the record frame draws its own HUD; under a screen the game's is drawn, over the record frame)
 			if (!dev.cadence.metal.record.Record.screenOpen()) ci.cancel();

@@ -20,18 +20,18 @@ public abstract class ArmorRenderedIdMixin {
   @Unique private FeatureDrawContext.DrawTag cadence$previous;
 
   @Inject(
-      method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
+      method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)I",
       at = @At("HEAD"))
-  private void cadence$tagArmor(CallbackInfo ci, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) ItemStack stack) {
+  private void cadence$tagArmor(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> ci, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) ItemStack stack) {
     ShaderRuntime runtime = ShaderRuntime.get();
     cadence$previous = runtime == null || !FeatureDrawContext.ITEM_IDS || !ShaderRuntime.isRendering() || stack.isEmpty() ? null
         : FeatureDrawContext.setSubmission(FeatureDrawContext.submission().withItem(runtime.uniforms().itemId(stack)));
   }
 
   @Inject(
-      method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
+      method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)I",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;armorTrim(Lnet/minecraft/resources/Identifier;Z)Lnet/minecraft/client/renderer/rendertype/RenderType;"))
-  private void cadence$tagTrim(CallbackInfo ci, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) ItemStack stack) {
+  private void cadence$tagTrim(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> ci, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) ItemStack stack) {
     if (cadence$previous == null) return;
     ShaderRuntime runtime = ShaderRuntime.get();
     var trim = stack.get(DataComponents.TRIM);
@@ -41,9 +41,9 @@ public abstract class ArmorRenderedIdMixin {
   }
 
   @Inject(
-      method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
+      method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)I",
       at = @At("RETURN"))
-  private void cadence$untagArmor(CallbackInfo ci) {
+  private void cadence$untagArmor(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Integer> ci) {
     if (cadence$previous == null) return;
     FeatureDrawContext.setSubmission(cadence$previous);
     cadence$previous = null;

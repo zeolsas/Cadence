@@ -778,7 +778,7 @@ public final class OwnQuads {
 			long packedUv = quad.packedUV(v);
 			uv[v * 2] = Float.intBitsToFloat((int) (packedUv >> 32));
 			uv[v * 2 + 1] = Float.intBitsToFloat((int) packedUv);
-			abgr[v] = toABGR(instance.getColor(v));
+			abgr[v] = toABGR(net.minecraft.util.ARGB.multiply(instance.getColor(), net.minecraft.util.ARGB.gray(instance.getBrightness(v) / 255f)));
 			light[v] = LightCoordsUtil.lightCoordsWithEmission(instance.getLightCoords(v), emission);
 		}
 		if (OwnMergeStat.ON) this.layers[layer].spriteOk = !quad.materialInfo().sprite().isAnimated();

@@ -42,10 +42,10 @@ public final class MetalBackend implements GpuBackend {
 	 * fails it on purpose, to test that path.
 	 */
 	@Override
-	public GpuDevice createDevice(GpuDebugOptions debugOptions) throws BackendCreationException {
+	public GpuDevice createDevice(String application, int version, GpuDebugOptions debugOptions) throws BackendCreationException {
 		try {
 			if (Boolean.getBoolean("cadence.metal.fakeFailure")) throw new IllegalStateException("a test failure (-Dcadence.metal.fakeFailure)");
-			GpuDevice device = new FrontendGpuDevice(new MetalDevice());
+			GpuDevice device = new FrontendGpuDevice(new MetalDevice(), debugOptions);
 			// mods that call OpenGL directly get a hidden context, so they don't crash (only when one is installed)
 			dev.cadence.metal.compat.GlFallback.ensure();
 			return device;

@@ -18,8 +18,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -82,7 +82,7 @@ public final class CreateShaderScreen extends Screen {
 	private final List<Button> buttons = new ArrayList<>();
 	private int preset = 1;
 	private int imgW, imgH;
-	private DynamicTexture texture;
+	private TextureResources texture;
 	private Setting described;
 	private EditBox name;
 	private Button presetButton;
@@ -261,8 +261,8 @@ public final class CreateShaderScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		super.extractRenderState(g, mouseX, mouseY, partial);
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		super.extractRenderState(g);
 		g.centeredText(this.font, this.title, this.width / 2, 10, 0xFFFFFFFF);
 		int px = this.leftWidth() + 8, pw = this.width - px - 8;
 		Setting hovered = this.described;
@@ -270,7 +270,7 @@ public final class CreateShaderScreen extends Screen {
 		if (this.texture != null && this.imgW > 0) {
 			int ph = pw * this.imgH / this.imgW;
 			g.fill(px - 1, 29, px + pw + 1, 30 + ph + 1, 0xFF4A4A5A);
-			g.blit(RenderPipelines.GUI_TEXTURED, PREVIEW, px, 30, 0, 0, pw, ph, pw, ph);
+			g.blit(this.texture.textureView(), this.texture.sampler(), px, 30, pw, ph, 0, 0, 1, 1);
 			int y = 30 + ph + 6;
 			g.text(this.font, "Reference picture", px, y, 0xFF9A9AA8);
 			y += 14;
@@ -357,13 +357,9 @@ public final class CreateShaderScreen extends Screen {
 			for (int ch = 0; ch < 3; ch++) c[ch] = Math.clamp(((l + (c[ch] - l) * f) - 0.5) * con + 0.5, 0, 1);
 			out.setPixel(i % this.imgW, i / this.imgW, 0xFF000000 | (int) (c[2] * 255 + 0.5) << 16 | (int) (c[1] * 255 + 0.5) << 8 | (int) (c[0] * 255 + 0.5));
 		}
-		if (this.texture == null) {
-			this.texture = new DynamicTexture(() -> "Create Shader preview", out);
-			Minecraft.getInstance().getTextureManager().register(PREVIEW, this.texture);
-		} else {
-			this.texture.setPixels(out);
-			this.texture.upload();
-		}
+		if (this.texture != null) this.texture.close();
+		this.texture = TextureResources.from2dImage(() -> "Create Shader preview", out);
+		out.close();
 	}
 
 	/** NativeImage pixels are ABGR. */
@@ -425,7 +421,7 @@ public final class CreateShaderScreen extends Screen {
 	public void removed() {
 		super.removed();
 		if (this.texture != null) {
-			Minecraft.getInstance().getTextureManager().release(PREVIEW);
+			this.texture.close();
 			this.texture = null;
 		}
 	}

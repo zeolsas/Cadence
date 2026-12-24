@@ -73,8 +73,8 @@ public final class AtlasDouble {
 		if (ALL ? a.cadence$adSprites().stream().noneMatch(TextureAtlasSprite::isAnimated) : !blocks(atlas)) return;
 		State s = new State();
 		GpuDevice device = RenderSystem.getDevice();
-		s.tex[0] = atlas.getTexture();
-		s.view[0] = ((AtlasDoubleTextureAccess) atlas).cadence$adTextureView();
+		s.tex[0] = atlas.getTexture().texture();
+		s.view[0] = atlas.getTexture().textureView();
 		s.mips[0] = a.cadence$adMipViews();
 		s.maxMip = a.cadence$adMaxMip();
 		s.width = a.cadence$adWidth();
@@ -105,8 +105,7 @@ public final class AtlasDouble {
 	public static void release(TextureAtlas atlas) {
 		State s = STATES.remove(atlas);
 		if (s == null) return;
-		((AtlasDoubleTextureAccess) atlas).cadence$adSetTexture(s.tex[0]);
-		((AtlasDoubleTextureAccess) atlas).cadence$adSetTextureView(s.view[0]);
+		((AtlasDoubleTextureAccess) atlas).cadence$adSetResources(new net.minecraft.client.renderer.texture.TextureResources(s.tex[0], s.view[0], atlas.getTexture().sampler()));
 		((AtlasDoubleAtlasAccess) atlas).cadence$adSetMipViews(s.mips[0]);
 		for (GpuTextureView v : s.mips[1]) v.close();
 		s.view[1].close();
@@ -150,8 +149,7 @@ public final class AtlasDouble {
 		int spare = 1 - s.cur;
 		List<SpriteContents.AnimationState> states = ((AtlasDoubleAtlasAccess) atlas).cadence$adStates();
 		for (int i = 0; i < s.forced.length; i++) if (s.forced[i]) ((AtlasDoubleStateAccess) (Object) states.get(i)).cadence$adSetDirty(false);
-		((AtlasDoubleTextureAccess) atlas).cadence$adSetTexture(s.tex[spare]);
-		((AtlasDoubleTextureAccess) atlas).cadence$adSetTextureView(s.view[spare]);
+		((AtlasDoubleTextureAccess) atlas).cadence$adSetResources(new net.minecraft.client.renderer.texture.TextureResources(s.tex[spare], s.view[spare], atlas.getTexture().sampler()));
 		boolean[] staleOld = s.stale[s.cur];
 		for (int i = 0; i < staleOld.length; i++) staleOld[i] |= s.drawn[i];
 		int old = s.cur;
@@ -184,8 +182,7 @@ public final class AtlasDouble {
 		if (s == null) return;
 		int spare = 1 - s.cur;
 		java.util.Arrays.fill(s.stale[spare], false);
-		((AtlasDoubleTextureAccess) atlas).cadence$adSetTexture(s.tex[spare]);
-		((AtlasDoubleTextureAccess) atlas).cadence$adSetTextureView(s.view[spare]);
+		((AtlasDoubleTextureAccess) atlas).cadence$adSetResources(new net.minecraft.client.renderer.texture.TextureResources(s.tex[spare], s.view[spare], atlas.getTexture().sampler()));
 		((AtlasDoubleAtlasAccess) atlas).cadence$adSetMipViews(s.mips[spare]);
 		boolean[] staleOld = s.stale[s.cur];
 		for (int i = 0; i < staleOld.length && i < drawn.length; i++) staleOld[i] |= drawn[i];
@@ -230,13 +227,14 @@ public final class AtlasDouble {
 			for (int k = 0; k < 2; k++) {
 				int which = k == 0 ? s.cur : old, slot = k;
 				GpuBuffer b = device.createBuffer(() -> "Cadence atlas double verify", GpuBuffer.USAGE_MAP_READ | GpuBuffer.USAGE_COPY_DST, (long) w * h * bpp);
-				encoder.copyTextureToBuffer(s.tex[which], b, 0, () -> {
+				encoder.copyTextureToBuffer(s.tex[which], b, 0, mip);
+		com.mojang.blaze3d.systems.RenderSystem.queueFencedTask(() -> {
 					try (GpuBufferSlice.MappedView v = b.map(true, false)) {
 						got[slot] = MemoryUtil.memAlloc(v.data().remaining()).put(v.data()).flip();
 					}
 					b.close();
 					compare.run();
-				}, mip);
+				});
 			}
 		}
 	}

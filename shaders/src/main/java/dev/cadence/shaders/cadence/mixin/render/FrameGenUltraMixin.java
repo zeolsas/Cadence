@@ -78,14 +78,14 @@ abstract class FrameGenUltraMixin {
 		FrameGen.ultraBegin(cam.pos.x, cam.pos.y, cam.pos.z, cam.viewRotationMatrix, CADENCE_PROJ);
 	}
 
-	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V"))
+	@WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V"))
 	private void cadence$ultraWorld(LevelRenderer levelRenderer, GraphicsResourceAllocator allocator, boolean outline, CameraRenderState cam,
-		GpuBufferSlice fog, Vector4f fogColor, boolean sky, boolean consistentDepth, Operation<Void> original) {
+		GpuBufferSlice fog, boolean consistentDepth, Operation<Void> original) {
 		if (FrameGen.generating() && ShaderRuntime.get() == null
 			&& FrameGen.ultraDraw(((GameRenderer) (Object) this).mainRenderTarget().getColorTexture())) {
 			dev.cadence.metal.lod.Lod.idle();  // (far terrain's finished work still applied now and then, as with Render Max FPS)
 			return;
 		}
-		original.call(levelRenderer, allocator, outline, cam, fog, fogColor, sky, consistentDepth);
+		original.call(levelRenderer, allocator, outline, cam, fog, consistentDepth);
 	}
 }

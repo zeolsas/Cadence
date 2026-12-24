@@ -60,7 +60,7 @@ public final class OwnEmission {
 		if (!(Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS) instanceof TextureAtlas atlas)) return;
 		GpuTexture t;
 		try {
-			t = atlas.getTexture();
+			t = atlas.getTexture().texture();
 		} catch (IllegalStateException notYet) {
 			return;  // (the atlas isn't stitched yet: the loading screen's first frames, BH7-01)
 		}

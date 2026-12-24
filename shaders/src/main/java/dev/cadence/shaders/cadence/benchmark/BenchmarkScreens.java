@@ -152,20 +152,20 @@ public final class BenchmarkScreens {
 		}
 
 		@Override
-		public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partial) {
-			super.extractBackground(graphics, mouseX, mouseY, partial);
+		public void extractBackground(GuiGraphicsExtractor graphics) {
+			super.extractBackground(graphics);
 			if (this.minecraft != null && this.minecraft.level != null) graphics.fill(0, 0, this.width, this.height, 0xB0101014);
 		}
 
 		@Override
-		public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
+		public void extractRenderState(GuiGraphicsExtractor g) {
 			if (this.capture == 2) {
 				// the previous frame was this card without its buttons: that is the picture
 				this.capture = 0;
 				this.takePicture();
-				for (Button b : this.buttons) b.visible = true;
+				for (Button b : this.buttons) b.setVisible(true);
 			}
-			super.extractRenderState(g, mouseX, mouseY, partial);
+			super.extractRenderState(g);
 			int w = Math.min(CARD_W, this.width - 12), left = (this.width - w) / 2, top = this.cardTop(), right = left + w;
 			g.fill(left - 1, top - 1, right + 1, top + this.cardHeight() + 1, 0xFF4A4A5A);
 			g.fill(left, top, right, top + this.cardHeight(), 0xF0181820);
@@ -201,7 +201,7 @@ public final class BenchmarkScreens {
 		private void beginCapture() {
 			this.saved = "";
 			this.capture = 1;
-			for (Button b : this.buttons) b.visible = false;
+			for (Button b : this.buttons) b.setVisible(false);
 		}
 
 		private void takePicture() {

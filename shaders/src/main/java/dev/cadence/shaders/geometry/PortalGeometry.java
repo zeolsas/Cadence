@@ -2,7 +2,7 @@
 package dev.cadence.shaders.geometry;
 
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import org.lwjgl.system.MemoryUtil;
 
 /** Adds face normals to the transformed quads emitted by the end portal renderer. */

@@ -16,9 +16,7 @@ abstract class OwnMeshSectionCopyMixin implements OwnRegionAccess.Copy {
 	@Shadow
 	@Final
 	private @Nullable PalettedContainer<BlockState> section;
-	@Shadow
-	@Final
-	private boolean debug;
+
 
 	@Override
 	public @Nullable PalettedContainer<BlockState> cadence$section() {
@@ -27,6 +25,6 @@ abstract class OwnMeshSectionCopyMixin implements OwnRegionAccess.Copy {
 
 	@Override
 	public boolean cadence$debug() {
-		return this.debug;
+		return false;
 	}
 }

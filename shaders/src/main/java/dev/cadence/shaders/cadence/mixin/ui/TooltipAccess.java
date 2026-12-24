@@ -7,6 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(Tooltip.class)
 public interface TooltipAccess {
-	@Accessor("message")
+	@Accessor("title")
 	Component cadence$message();
 }

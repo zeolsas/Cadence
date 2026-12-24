@@ -15,18 +15,18 @@ import org.spongepowered.asm.mixin.Mixin;
 @Mixin(ChunkSectionsToRender.class)
 public abstract class HiZRenderGroupMixin {
 	@WrapMethod(method = "renderGroup")
-	private void cadence$hiz(ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView atlas, boolean flag,
+	private void cadence$hiz(ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView atlas, ChunkSectionsToRender.ImprovedFogTextures fog, boolean flag, boolean mask,
 		Operation<Void> original) {
 		ChunkSectionsToRender self = (ChunkSectionsToRender) (Object) this;
 		if (self instanceof ChunkSectionsToRender.DrawIndirect && !(pass instanceof ShaderRenderPass) && HiZ.appliesVanilla(self, group)) {
-			HiZ.drawVanilla(self, () -> original.call(group, pass, sampler, atlas, flag));
+			HiZ.drawVanilla(self, () -> original.call(group, pass, sampler, atlas, fog, flag, mask));
 			return;
 		}
 		if (!HiZ.applies(self, group, pass) || !(self instanceof ChunkSectionsToRender.DrawIndirect)) {
-			original.call(group, pass, sampler, atlas, flag);
+			original.call(group, pass, sampler, atlas, fog, flag, mask);
 			return;
 		}
-		if (group == ChunkSectionLayerGroup.TRANSLUCENT) HiZ.drawTranslucent(self, (ShaderRenderPass) pass, () -> original.call(group, pass, sampler, atlas, flag));
-		else HiZ.draw(self, (ShaderRenderPass) pass, () -> original.call(group, pass, sampler, atlas, flag));
+		if (group == ChunkSectionLayerGroup.TRANSLUCENT) HiZ.drawTranslucent(self, (ShaderRenderPass) pass, () -> original.call(group, pass, sampler, atlas, fog, flag, mask));
+		else HiZ.draw(self, (ShaderRenderPass) pass, () -> original.call(group, pass, sampler, atlas, fog, flag, mask));
 	}
 }

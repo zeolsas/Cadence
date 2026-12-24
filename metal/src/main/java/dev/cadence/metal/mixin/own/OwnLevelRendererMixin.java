@@ -40,14 +40,14 @@ abstract class OwnLevelRendererMixin {
 
 	@Inject(method = "render", at = @At("HEAD"))
 	private void cadence$ownInit(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog,
-		Vector4f fogColor, boolean shouldRenderSky, boolean consistentDepthRequired, CallbackInfo ci) {
+		boolean consistentDepthRequired, CallbackInfo ci) {
 		OwnTerrain.init();
 	}
 
 	@Redirect(method = "executeSolid", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V"))
+		target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZZ)V"))
 	private void cadence$ownOpaque(ChunkSectionsToRender sections, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView atlas,
-		boolean wireframe) {
+		ChunkSectionsToRender.ImprovedFogTextures fog, boolean wireframe, boolean extra) {
 		OwnTerrain own = OwnTerrain.get();
 		dev.cadence.metal.backend.GpuProfileMark.mark("own opaque terrain");
 		if (own != null && group == ChunkSectionLayerGroup.OPAQUE && !wireframe && this.viewArea != null
@@ -56,13 +56,13 @@ abstract class OwnLevelRendererMixin {
 			dev.cadence.metal.backend.GpuProfileMark.mark("after own opaque terrain");
 			return;
 		}
-		sections.renderGroup(group, renderPass, sampler, atlas, wireframe);
+		sections.renderGroup(group, renderPass, sampler, atlas, fog, wireframe, extra);
 	}
 
 	@Redirect(method = "executeClassicTransparency", at = @At(value = "INVOKE",
-		target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V"))
+		target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZZ)V"))
 	private void cadence$ownTranslucent(ChunkSectionsToRender sections, ChunkSectionLayerGroup group, RenderPass renderPass, GpuSampler sampler, GpuTextureView atlas,
-		boolean wireframe) {
+		ChunkSectionsToRender.ImprovedFogTextures fog, boolean wireframe, boolean extra) {
 		OwnTerrain own = OwnTerrain.get();
 		dev.cadence.metal.backend.GpuProfileMark.mark("own translucent terrain");
 		if (own != null && OwnTerrain.TRANSLUCENT && group == ChunkSectionLayerGroup.TRANSLUCENT && !wireframe
@@ -71,6 +71,6 @@ abstract class OwnLevelRendererMixin {
 			dev.cadence.metal.backend.GpuProfileMark.mark("after own translucent terrain");
 			return;
 		}
-		sections.renderGroup(group, renderPass, sampler, atlas, wireframe);
+		sections.renderGroup(group, renderPass, sampler, atlas, fog, wireframe, extra);
 	}
 }

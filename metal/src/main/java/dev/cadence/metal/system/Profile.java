@@ -45,6 +45,9 @@ public final class Profile {
 		shaderPackSelected(); // before the profile's flags, so its explicit-wins rule keeps our hand-off
 		farTerrainSettings(); // Video Settings > Far Terrain, before the profile's flags (an explicit flag still wins)
 		applyFlags();
+		// Older profiles can request the 26.3 interleaved mesher. Keep the Metal backend on packed terrain.
+		System.setProperty("cadence.own", "false");
+		System.setProperty("cadence.shadowProxyDistance", "0");
 		distantHorizonsOnOpenGl();
 		dev.cadence.metal.compat.CompatLayers.apply(); // after the flags (it may turn cadence.own off), before any is read
 	}

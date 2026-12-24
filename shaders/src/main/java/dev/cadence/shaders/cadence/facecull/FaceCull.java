@@ -16,7 +16,7 @@ import org.slf4j.LoggerFactory;
  * meshes built while on stay grouped, which draws identically).
  */
 public final class FaceCull {
-	public static volatile boolean enabled = !"false".equals(System.getProperty("cadence.faceCull"));
+	public static volatile boolean enabled = false;
 	/** Draw-time reads from the mesh's packed array (FaceGroups.pack); -Dcadence.faceCullPacked=false: the map and objects. */
 	public static volatile boolean packedGroups = !"false".equals(System.getProperty("cadence.faceCullPacked"));
 	private static final boolean VERIFY = Boolean.getBoolean("cadence.meshCacheVerify");
@@ -32,19 +32,9 @@ public final class FaceCull {
 
 	/** SectionCompiler.compile RETURN (worker): group the opaque/cutout layers' quads. */
 	public static Map<ChunkSectionLayer, FaceGroups> build(Map<ChunkSectionLayer, MeshData> layers) {
-		if (!enabled) return null;
-		EnumMap<ChunkSectionLayer, FaceGroups> out = null;
-		for (var e : layers.entrySet()) {
-			ChunkSectionLayer layer = e.getKey();
-			MeshData mesh = e.getValue();
-			if (layer.translucent() || mesh == null || mesh.indexBuffer() != null) continue;
-			var state = mesh.drawState();
-			FaceGroups g = FaceGroups.reorder(mesh.vertexBuffer(), state.format().getVertexSize(), state.vertexCount());
-			if (g == null) continue;
-			if (out == null) out = new EnumMap<>(ChunkSectionLayer.class);
-			out.put(layer, g);
-		}
-		return out;
+		// 26.4 stores indexed faces and their shared baked vertices in one buffer.
+        // Reordering 26.3's interleaved vertex records would corrupt both regions.
+        return null;
 	}
 
 	/** ShadowRenderer: draws prepared next are for the light (toward = the direction toward the light), until cleared. */
@@ -117,7 +107,7 @@ public final class FaceCull {
 			camX = pos.x;
 			camY = pos.y;
 			camZ = pos.z;
-			for (ChunkSectionLayer l : ChunkSectionLayer.values()) layerCulls[l.ordinal()] = !l.translucent() && l.pipeline(true).isCull();
+			for (ChunkSectionLayer l : ChunkSectionLayer.values()) layerCulls[l.ordinal()] = !l.translucent() && l.pipeline(true, false, false, false, null, false).isCull();
 		}
 		if (!layerCulls[layer.ordinal()]) {
 			list.add(indexCount, 1, firstIndex, baseVertex, baseInstance);
@@ -194,7 +184,7 @@ public final class FaceCull {
 			camX = pos.x;
 			camY = pos.y;
 			camZ = pos.z;
-			for (ChunkSectionLayer l : ChunkSectionLayer.values()) layerCulls[l.ordinal()] = !l.translucent() && l.pipeline(true).isCull();
+			for (ChunkSectionLayer l : ChunkSectionLayer.values()) layerCulls[l.ordinal()] = !l.translucent() && l.pipeline(true, false, false, false, null, false).isCull();
 		}
 		if (!layerCulls[layer.ordinal()]) {
 			whole(list, packed, draw, indexCount, firstIndex, baseVertex, baseInstance);
