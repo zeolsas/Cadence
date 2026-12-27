@@ -1,6 +1,6 @@
 # Cadence for Minecraft 26.4 and 26.4.1
 
-**One mod file for both Minecraft 26.4 and 26.4.1 on Apple Silicon Macs.** [Download Cadence-26.4-26.4.1.jar](https://github.com/zeolsas/Cadence/releases/download/mc26.4-26.4.1-beta.1/Cadence-26.4-26.4.1.jar). It includes the Metal renderer, shader loader and Cadence Lite.
+**One mod file for both Minecraft 26.4 and 26.4.1 on Apple Silicon Macs.** [Download Cadence-26.4-26.4.1.jar](https://github.com/zeolsas/Cadence/releases/download/mc26.4-26.4.1-beta.2/Cadence-26.4-26.4.1.jar). It includes the Metal renderer, shader loader and Cadence Lite.
 
 ### Install
 
@@ -11,6 +11,12 @@
 
 Fabric API is optional. The single JAR was tested with Fabric Loader 0.19.5 on 26.4 and 0.20.1 on 26.4.1.
 
+### Beta 2
+
+- Fixed Photon startup by reading the block atlas through Minecraft’s atlas manager.
+- Fixed a Metal crash and missing hands and players when shaders are off. Texture views now keep the underlying Metal texture alive until they close.
+- To use Photon, keep your own pack ZIP in `shaderpacks` and select it in shader settings. The mod includes Cadence Lite only.
+
 ### What changed
 
 The Metal backend and shader loader now use the 26.4 render passes, shader compiler and packed terrain buffers. This fixes the stretched triangles and missing terrain seen with the old face grouping code. Tests covered loading a single-player world with Cadence Lite, switching shaders off and exiting.
@@ -18,7 +24,7 @@ The Metal backend and shader loader now use the 26.4 render passes, shader compi
 ### Known limitations
 
 - The old custom mesher, face grouping, distant shadow proxies, native networking and Apple audio optimizations are disabled. Hi-Z culling and frame generation default to off.
-- The shader path skips the new sky blit. Packed terrain lacks per-block shader IDs, so other packs may show sky, material or lighting differences. Only Cadence Lite was tested.
+- The shader path skips the new sky blit. Packed terrain lacks per-block shader IDs, so other packs may show sky, material or lighting differences. Photon testing used `photon-mac-cadence-hand-fix.zip`. Other Photon versions remain unverified.
 - Multi-subpass rendering and standalone stencil clears are unsupported.
 
 ### Build the single JAR

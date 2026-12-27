@@ -27,7 +27,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.data.AtlasIds;
 import org.joml.Matrix4fc;
 import org.slf4j.LoggerFactory;
 
@@ -291,12 +291,8 @@ public final class ShaderRuntime implements AutoCloseable {
     Minecraft minecraft = Minecraft.getInstance();
     if (minecraft.level == null) return;
     // Refresh after resource reloads; a held block and terrain can share this same atlas.
-    blockAtlas =
-        minecraft
-            .getTextureManager()
-            .getTexture(TextureAtlas.LOCATION_BLOCKS)
-            .textureView()
-            .texture();
+    var atlas = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+    blockAtlas = atlas.getTexture().texture();
     var main = minecraft.gameRenderer.mainRenderTarget();
     var chunks = minecraft.levelRenderer.sectionRenderDispatcher();
     dev.cadence.shaders.cadence.render.RenderScale.frame(
@@ -350,9 +346,7 @@ public final class ShaderRuntime implements AutoCloseable {
       }
       if (programs.readsSampler("normals") || programs.readsSampler("specular")) {
         if (pbrAtlas == null) pbrAtlas = new PbrAtlas(device());
-        pbrAtlas.refresh(
-            (TextureAtlas) minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS),
-            minecraft.getResourceManager());
+        pbrAtlas.refresh(atlas, minecraft.getResourceManager());
       }
       if (programs.readsSampler("materialtex")) {
         if (materialAtlas == null) {
@@ -360,9 +354,7 @@ public final class ShaderRuntime implements AutoCloseable {
             throw new IOException("materialtex requires a materialPalette declaration");
           materialAtlas = new MaterialAtlas(device(), materialPalette);
         }
-        materialAtlas.refresh(
-            (TextureAtlas) minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS),
-            minecraft.getResourceManager());
+        materialAtlas.refresh(atlas, minecraft.getResourceManager());
       }
       if (targets == null || targets.width != frameWidth || targets.height != frameHeight) {
         // Pipeline state depends on attachment formats, not the size of their textures.

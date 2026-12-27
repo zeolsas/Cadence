@@ -280,15 +280,23 @@ final class MetalRenderPass implements RenderPassBackend {
 		Native.index(this.enc, this.indexHandle, this.indexInt);
 	}
 
-	private void bindUniforms(int drawCount) {
+	private static boolean warnedInvalidTexture;
+
+	// A prepared draw can outlive a shader reload. Never pass a released texture to Metal,
+	// or draw with the previous binding. Keep the dirty range until a valid replacement arrives.
+	private boolean bindUniforms(int drawCount) {
 		this.draws += drawCount;
-		if (this.dirtyUpTo == 0) return;
-		if (MetalEncoder.LAZY_CLEARS) {
-			// a texture still pending its deferred clear is about to be sampled: write the clear first (splits this pass, then everything binds again)
-			for (int i = 0; i < this.dirtyUpTo; i++) {
-				if (this.pending[i] instanceof TextureViewAndSampler ts && ts.view() instanceof MetalTexture.View v && v.metalTexture().hasPendingClear()) {
-					this.encoder.flushClearInPass(v.metalTexture());
+		if (this.dirtyUpTo == 0) return true;
+		for (int i = 0; i < this.dirtyUpTo; i++) {
+			if (this.pending[i] instanceof TextureViewAndSampler ts && ts.view() instanceof MetalTexture.View v) {
+				if (v.isClosed() || v.handle == 0) {
+					if (!warnedInvalidTexture) {
+						warnedInvalidTexture = true;
+						System.err.println("Cadence: skipped draw with unavailable texture " + v.texture().getLabel());
+					}
+					return false;
 				}
+				if (MetalEncoder.LAZY_CLEARS && v.metalTexture().hasPendingClear()) this.encoder.flushClearInPass(v.metalTexture());
 			}
 		}
 		List<BindGroupLayout.UniformDescription> uniforms = Objects.requireNonNull(this.pipeline).uniforms;
@@ -300,6 +308,7 @@ final class MetalRenderPass implements RenderPassBackend {
 			this.bindUniform(uniforms.get(i), i, value);
 		}
 		this.dirtyUpTo = 0;
+		return true;
 	}
 
 	private void bindUniform(BindGroupLayout.UniformDescription uniform, int index, Object value) {
@@ -348,7 +357,7 @@ final class MetalRenderPass implements RenderPassBackend {
 	@Override
 	public void drawIndexed(int indexCount, int instanceCount, int firstIndex, int vertexOffset, int firstInstance) {
 		if (!this.delegated() || this.dropped()) return;
-		this.bindUniforms(1);
+		if (!this.bindUniforms(1)) return;
 		this.indices += (long) indexCount * instanceCount;
 		String name = Objects.requireNonNull(this.pipeline).name;
 		boolean clouds = name.equals("minecraft:pipeline/clouds") || name.equals("minecraft:pipeline/flat_clouds");
@@ -377,14 +386,14 @@ final class MetalRenderPass implements RenderPassBackend {
 	@Override
 	public void multiDrawIndexed(IntBuffer drawParameters, int instanceCount, int firstInstance, int drawCount) {
 		if (!this.delegated()) return;
-		this.bindUniforms(drawCount);
+		if (!this.bindUniforms(drawCount)) return;
 		Native.multiDrawIndexed(this.enc, MemoryUtil.memAddress(drawParameters), drawCount, instanceCount, firstInstance);
 	}
 
 	@Override
 	public void multiDrawIndexed(PointerBuffer firstIndexOffsets, IntBuffer indexCounts, IntBuffer vertexOffsets, int drawCount) {
 		if (!this.delegated()) return;
-		this.bindUniforms(drawCount);
+		if (!this.bindUniforms(drawCount)) return;
 		if (this.encoder.tracing()) for (int i = 0; i < drawCount; i++) this.indices += indexCounts.get(indexCounts.position() + i);
 		if (this.recording != null) {
 			this.encoder.terrain.record(Objects.requireNonNull(this.vertexBuffer0), indexCounts, vertexOffsets, drawCount);
@@ -397,14 +406,14 @@ final class MetalRenderPass implements RenderPassBackend {
 	@Override
 	public void drawIndexedIndirect(GpuBufferSlice commands, int drawCount) {
 		if (!this.delegated() || this.dropped()) return;
-		this.bindUniforms(drawCount);
+		if (!this.bindUniforms(drawCount)) return;
 		Native.drawIndexedIndirect(this.enc, this.encoder.use(commands.buffer()).handle, commands.offset(), drawCount);
 	}
 
 	@Override
 	public void draw(int vertexCount, int instanceCount, int firstVertex, int firstInstance) {
 		if (!this.delegated() || this.dropped()) return;
-		this.bindUniforms(1);
+		if (!this.bindUniforms(1)) return;
 		this.indices += (long) vertexCount * instanceCount;
 		Native.draw(this.enc, vertexCount, instanceCount, firstVertex, firstInstance);
 	}
@@ -412,21 +421,21 @@ final class MetalRenderPass implements RenderPassBackend {
 	@Override
 	public void multiDraw(IntBuffer drawParameters, int instanceCount, int firstInstance, int drawCount) {
 		if (!this.delegated()) return;
-		this.bindUniforms(drawCount);
+		if (!this.bindUniforms(drawCount)) return;
 		Native.multiDraw(this.enc, MemoryUtil.memAddress(drawParameters), drawCount, instanceCount, firstInstance);
 	}
 
 	@Override
 	public void multiDraw(IntBuffer firstVertices, IntBuffer vertexCounts, int drawCount) {
 		if (!this.delegated()) return;
-		this.bindUniforms(drawCount);
+		if (!this.bindUniforms(drawCount)) return;
 		Native.multiDrawSeparate(this.enc, MemoryUtil.memAddress(firstVertices), MemoryUtil.memAddress(vertexCounts), drawCount);
 	}
 
 	@Override
 	public void drawIndirect(GpuBufferSlice commands, int drawCount) {
 		if (!this.delegated()) return;
-		this.bindUniforms(drawCount);
+		if (!this.bindUniforms(drawCount)) return;
 		Native.drawIndirect(this.enc, this.encoder.use(commands.buffer()).handle, commands.offset(), drawCount);
 	}
 

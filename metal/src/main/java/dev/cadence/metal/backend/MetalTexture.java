@@ -22,6 +22,13 @@ class MetalTexture extends BaseGpuTexture {
 	boolean floatFrame;
 	private final MetalEncoder encoder;
 	private boolean closed;
+	// RenderPearl views may outlive the texture (e.g. OverlayTexture closes it in its constructor).
+	// Keep the native allocation until both the texture and its last view are closed.
+	private int references = 1;
+
+	private void releaseReference() {
+		if (--this.references == 0) this.encoder.releaseLater(this.handle);
+	}
 
 	/**
 	 * A clear that hasn't touched memory yet. Tile GPUs pay a full framebuffer write for a standalone clear and another
@@ -74,7 +81,7 @@ class MetalTexture extends BaseGpuTexture {
 				Native.textureResident(this.encoder.ctx, this.handle, 0);
 				MetalDevice.residentReleased(this);
 			}
-			this.encoder.releaseLater(this.handle);
+			this.releaseReference();
 		}
 	}
 
@@ -87,9 +94,11 @@ class MetalTexture extends BaseGpuTexture {
 		View(MetalEncoder encoder, MetalTexture texture, int baseMip, int mips) {
 			super(texture, baseMip, mips);
 			this.encoder = encoder;
+			if (texture.closed) throw new IllegalStateException("Cannot create a view of a closed Metal texture");
 			// A view of the whole texture is the texture itself; only sub-ranges need a real MTLTexture view.
 			this.ownsHandle = baseMip != 0 || mips != texture.getMipLevels();
 			this.handle = this.ownsHandle ? Native.textureView(texture.handle, baseMip, mips) : texture.handle;
+			texture.references++;
 		}
 
 		MetalTexture metalTexture() {
@@ -98,7 +107,7 @@ class MetalTexture extends BaseGpuTexture {
 
 		@Override
 		public boolean isClosed() {
-			return this.closed || this.texture().isClosed();
+			return this.closed;
 		}
 
 		@Override
@@ -106,6 +115,7 @@ class MetalTexture extends BaseGpuTexture {
 			if (!this.closed) {
 				this.closed = true;
 				if (this.ownsHandle) this.encoder.releaseLater(this.handle);
+				this.metalTexture().releaseReference();
 			}
 		}
 	}
