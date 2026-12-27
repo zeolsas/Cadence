@@ -1,17 +1,15 @@
 # Cadence for Minecraft 26.4 and 26.4.1
 
-[Download the experimental Mac build](https://github.com/zeolsas/Cadence/releases/tag/mc26.4-26.4.1-beta.1)
-
-Experimental Apple Silicon Mac build for Minecraft Java Edition **26.4 and 26.4.1**. The same two JARs work on both versions. Based on Cadence 1.1.0-beta.6.
+**One mod file for both Minecraft 26.4 and 26.4.1 on Apple Silicon Macs.** [Download Cadence-26.4-26.4.1.jar](https://github.com/zeolsas/Cadence/releases/download/mc26.4-26.4.1-beta.1/Cadence-26.4-26.4.1.jar). It includes the Metal renderer, shader loader and Cadence Lite.
 
 ### Install
 
-1. Use Java 25 and a Fabric profile for either supported version. Back up your worlds before testing.
-2. Remove older Cadence JARs from the profile. Disable Sodium and Iris.
-3. Put `Cadence-Metal-Mac-26.4.jar` and `Cadence-Shaders-26.4.jar` in the profile’s `mods` folder.
-4. Select **Cadence Lite** in shader settings. The loader includes the pack. For a manual install, put `Cadence-Lite.zip` in `shaderpacks`.
+1. Use Java 25 with Fabric. Back up your worlds before testing.
+2. Remove previous Cadence files from the profile’s `mods` folder, including `Cadence-Metal-Mac-26.4.jar` and `Cadence-Shaders-26.4.jar`. Disable Sodium and Iris.
+3. Put **only `Cadence-26.4-26.4.1.jar`** from this release in `mods`.
+4. Launch Minecraft and select **Cadence Lite** in shader settings. No separate pack download is needed.
 
-Fabric API is optional. The Mac tests used Fabric Loader 0.19.5 on both versions. The 26.4.1 test also passed with Loader 0.20.1 and Fabric API 0.169.4+26.4.1.
+Fabric API is optional. The single JAR was tested with Fabric Loader 0.19.5 on 26.4 and 0.20.1 on 26.4.1.
 
 ### What changed
 
@@ -23,15 +21,16 @@ The Metal backend and shader loader now use the 26.4 render passes, shader compi
 - The shader path skips the new sky blit. Packed terrain lacks per-block shader IDs, so other packs may show sky, material or lighting differences. Only Cadence Lite was tested.
 - Multi-subpass rendering and standalone stencil clears are unsupported.
 
-### Build the two modules
+### Build the single JAR
 
-Use JDK 25 on an Apple Silicon Mac with Xcode installed.
+Use JDK 25, Python 3 and Xcode on an Apple Silicon Mac.
 
 ```sh
 ./gradlew :metal:jar :shaders:jar
+python3 tools/bundle.py --metal metal/build/libs/cadence-metal-1.1.0-beta.6.jar --shaders shaders/build/libs/cadence-shaders-0.3.37-cadence.1.jar --out build/Cadence-26.4-26.4.1.jar
 ```
 
-The JARs are written to `metal/build/libs` and `shaders/build/libs`. The upstream documentation below describes the earlier 26.3 release. Its benchmarks and single-JAR installation instructions apply to that version.
+The upstream documentation below describes the earlier 26.3 release. Its benchmarks and installation instructions apply to that version.
 
 ---
 

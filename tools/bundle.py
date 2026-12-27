@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Build the single installable jar: the cadence-metal jar (mod id cadence) (natives inside) with the fps counter and the shader-pack
+"""Build the single installable jar: the cadence-metal jar (mod id cadence) (natives inside) with the optional fps counter and the shader-pack
 loader nested through Fabric's jar-in-jar.
 
-  tools/bundle.py --metal METAL.jar --fps FPS.jar [--shaders SHADERS.jar] [--iris IRIS-API.jar] --out OUT.jar
+  tools/bundle.py --metal METAL.jar [--fps FPS.jar] [--shaders SHADERS.jar] [--iris IRIS-API.jar] --out OUT.jar
 
-The outer jar stays mod id cadence (java -jar still explains the install). It gains META-INF/jars/<fps jar>, a
-"jars" list in fabric.mod.json, and META-INF/licenses/cadence-hud/ with the nested jar's own licence files. Sodium is
-never bundled: it's a separate download.
+The outer mod ID stays cadence. Fabric discovers each included module through fabric.mod.json.
+The nested modules retain their licence files. Sodium is incompatible with this build.
 """
 import argparse, io, json, os, re, zipfile
 
@@ -16,14 +15,16 @@ LICENCE_NAME = re.compile(r'^(META-INF/)?(LICEN[CS]E|COPYING|NOTICE)[^/]*$', re.
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--metal', required=True)
-    p.add_argument('--fps', required=True)
+    p.add_argument('--fps')
     p.add_argument('--shaders')
     p.add_argument('--iris', help='Cadence Iris API (mod cadence_iris_api: Iris\'s public API answered by Cadence)')
     p.add_argument('--out', required=True)
     p.add_argument('--native', action='store_true', help='the experimental native build: cadence/native/ENABLED (NativeShaders on by default), version +native')
     a = p.parse_args()
 
-    nested = [('cadence-hud', os.path.basename(a.fps), open(a.fps, 'rb').read())]  # (slug, file name, bytes)
+    nested = []
+    if a.fps:
+        nested.append(('cadence-hud', os.path.basename(a.fps), open(a.fps, 'rb').read()))  # (slug, file name, bytes)
     if a.shaders:
         nested.append(('cadence-shaders', os.path.basename(a.shaders), open(a.shaders, 'rb').read()))
     if a.iris:
