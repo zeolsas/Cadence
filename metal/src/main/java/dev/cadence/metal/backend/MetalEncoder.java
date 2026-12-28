@@ -452,6 +452,7 @@ final class MetalEncoder implements CommandEncoderBackend {
 			String target = v0 == null ? "-" : v0.texture().getLabel() + " mip " + v0.baseMipLevel() + " " + v0.getWidth(0) + "x" + v0.getHeight(0);
 			FrameLog.tickPass(descriptor.label().get() + " -> " + target + " area " + descriptor.renderArea(), v0 == null ? 0 : (long) v0.getWidth(0) * v0.getHeight(0));
 		}
+		var area = descriptor.renderArea();
 		int width = 0, height = 0;
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			long colorHandles = stack.nmalloc(8, Math.max(1, colors.size()) * 8);
@@ -464,7 +465,15 @@ final class MetalEncoder implements CommandEncoderBackend {
 					handle = view.handle;
 					width = view.getWidth(0);
 					height = view.getHeight(0);
-					Vector4fc clear = attachment.clearValue() != null ? attachment.clearValue().color() : view.baseMipLevel() == 0 ? view.metalTexture().pendingColorClear : null;
+					// Metal load actions clear a whole attachment. A GUI atlas pass owns only one slot.
+					boolean partial = redirect == null && (area.width() != width || area.height() != height);
+					if (partial && attachment.clearValue() != null) {
+						this.flushClear(view.metalTexture());
+						Vector4fc c = attachment.clearValue().color();
+						Native.clearRect(this.enc, handle, 0, c.x(), c.y(), c.z(), c.w(), -1,
+							area.x(), area.y(), area.width(), area.height(), 0);
+					}
+					Vector4fc clear = !partial && attachment.clearValue() != null ? attachment.clearValue().color() : view.baseMipLevel() == 0 ? view.metalTexture().pendingColorClear : null;
 					view.metalTexture().pendingColorClear = null;
 					if (clear != null) putClear(clears + i * 20L, clear);
 				}
@@ -488,6 +497,12 @@ final class MetalEncoder implements CommandEncoderBackend {
 					height = view.getHeight(0);
 				}
 				OptionalDouble explicit = depth.clearValue() == null ? OptionalDouble.empty() : OptionalDouble.of(depth.clearValue().depth());
+				if (redirect == null && explicit.isPresent() && (area.width() != width || area.height() != height)) {
+					this.flushClear(texture);
+					Native.clearRect(this.enc, 0, depthHandle, 0, 0, 0, 0, (float) explicit.getAsDouble(),
+						area.x(), area.y(), area.width(), area.height(), 0);
+					explicit = OptionalDouble.empty();
+				}
 				clearDepth = explicit.isPresent() || !Double.isNaN(texture.pendingDepthClear);
 				depthValue = clearDepth ? explicit.orElse(texture.pendingDepthClear) : 0; // not NaN in a Load pass's descriptor (Metal API validation)
 				texture.pendingDepthClear = Double.NaN;
@@ -551,7 +566,6 @@ final class MetalEncoder implements CommandEncoderBackend {
 			}
 			if (continued == 0) this.encoderIndex++;
 		}
-		var area = descriptor.renderArea();
 		if (redirect != null && redirect.depth() != 0) {
 			this.currentPass = new MetalRenderPass(this, true, 0, 0, redirect.width(), redirect.height(), redirect.delegate());
 			return this.currentPass;

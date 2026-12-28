@@ -1,6 +1,6 @@
 # Cadence for Minecraft 26.4 and 26.4.1
 
-**One mod file for both Minecraft 26.4 and 26.4.1 on Apple Silicon Macs.** [Download Cadence-26.4-26.4.1.jar](https://github.com/zeolsas/Cadence/releases/download/mc26.4-26.4.1-beta.2/Cadence-26.4-26.4.1.jar). It includes the Metal renderer, shader loader and Cadence Lite.
+**One mod file for both Minecraft 26.4 and 26.4.1 on Apple Silicon Macs.** [Download Cadence-26.4-26.4.1.jar](https://github.com/zeolsas/Cadence/releases/download/mc26.4-26.4.1-beta.3/Cadence-26.4-26.4.1.jar). It includes the Metal renderer, shader loader and Cadence Lite.
 
 ### Install
 
@@ -9,7 +9,14 @@
 3. Put **only `Cadence-26.4-26.4.1.jar`** from this release in `mods`.
 4. Launch Minecraft and select **Cadence Lite** in shader settings. No separate pack download is needed.
 
-Fabric API is optional. The single JAR was tested with Fabric Loader 0.19.5 on 26.4 and 0.20.1 on 26.4.1.
+Fabric API is optional.
+
+### Beta 3
+
+- Fixed blank inventory and hotbar icons. Metal now clears only the item slot being redrawn, preserving neighboring icons.
+- Fixed a startup crash with FerriteCore. When FerriteCore is installed, Cadence lets Minecraft build block caches in the usual order.
+
+Beta 3 was tested on Minecraft 26.4.1 with Fabric Loader 0.20.1 and FerriteCore 9.0.0, both with shaders off and with Photon enabled. Minecraft 26.4 was last tested with Beta 2.
 
 ### Beta 2
 

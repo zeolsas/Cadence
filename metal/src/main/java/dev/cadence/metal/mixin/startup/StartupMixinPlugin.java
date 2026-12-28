@@ -3,6 +3,7 @@ package dev.cadence.metal.mixin.startup;
 
 import java.util.List;
 import java.util.Set;
+import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -19,7 +20,11 @@ public final class StartupMixinPlugin implements IMixinConfigPlugin {
 		// System properties only: loading dev.cadence.metal.system.Startup here would load game classes before their own mixins apply.
 		if (mixinClassName.endsWith("NarratorMixin")) return "lazy".equals(System.getProperty("cadence.startup.narrator"));
 		if (mixinClassName.endsWith("CrashPreloadMixin")) return "async".equals(System.getProperty("cadence.startup.crashPreload"));
-		if (mixinClassName.endsWith("BlockCacheMixin") || mixinClassName.endsWith("BootstrapCacheMixin")) return !System.getProperty("cadence.startup.blockCache", "").isEmpty();
+		if (mixinClassName.endsWith("BlockCacheMixin") || mixinClassName.endsWith("BootstrapCacheMixin")) {
+			// FerriteCore deduplicates collision shapes in a shared, non-thread-safe map during initCache.
+			return !System.getProperty("cadence.startup.blockCache", "").isEmpty()
+				&& !FabricLoader.getInstance().isModLoaded("ferritecore");
+		}
 		if (mixinClassName.endsWith("FadeMixin")) return System.getProperty("cadence.startup.fadeMs") != null;
 		return false;
 	}
